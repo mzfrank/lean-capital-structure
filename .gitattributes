@@ -1,0 +1,8 @@
+# Keep Unix line endings so that run_all.sh works in Git Bash on Windows
+* text=auto eol=lf
+*.sh text eol=lf
+*.lean text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.log text eol=lf
+*.pdf binary

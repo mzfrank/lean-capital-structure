@@ -1,0 +1,9 @@
+output/work/runC_haiku.lean:31:4: error(lean.dependsOnNoncomputable): failed to compile definition, consider marking it as 'noncomputable' because it depends on 'Real.instDivInvMonoid', which is 'noncomputable'
+output/work/runC_haiku.lean:34:4: error(lean.dependsOnNoncomputable): failed to compile definition, consider marking it as 'noncomputable' because it depends on 'Real.instDivInvMonoid', which is 'noncomputable'
+output/work/runC_haiku.lean:37:4: error(lean.dependsOnNoncomputable): failed to compile definition, consider marking it as 'noncomputable' because it depends on 'Real.instDivInvMonoid', which is 'noncomputable'
+output/work/runC_haiku.lean:41:4: error(lean.dependsOnNoncomputable): failed to compile definition, consider marking it as 'noncomputable' because it depends on 'equityValue', which is 'noncomputable'
+output/work/runC_haiku.lean:47:6: error(lean.unknownIdentifier): Unknown identifier `div_add_div_same`
+output/work/runC_haiku.lean:45:74: error: unsolved goals
+τ X r D : ℝ
+⊢ (operatingCashFlowAfterTax τ X r D - (1 + r) * D) / (1 + r) + (1 + r) * D / (1 + r) =
+    operatingCashFlowAfterTax τ X r D / (1 + r)

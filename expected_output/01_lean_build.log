@@ -1,0 +1,115 @@
+⚠ [4202/4222] Built LeanFin.MM (960ms)
+warning: LeanFin/MM.lean:64:61: Variable name `hq` is not explicitly referenced.
+
+Hint: The binding can be removed (if unused) or named `_` (if used implicitly). Alternatively, prefix the name with `_` to silence this warning:
+  [apply] _hq
+
+Note: This linter can be disabled with `set_option linter.unusedVariables false`
+info: LeanFin/MM.lean:101:0: 'MM.mm_prop_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/MM.lean:102:0: 'MM.equity_value_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/MM.lean:103:0: 'MM.value_additivity_without_limited_liability' depends on axioms: [propext, Classical.choice, Quot.sound]
+⚠ [4203/4222] Ran LeanFin.MM:irArts
+⚠ [4207/4222] Built LeanFin.LelandImports (1.1s)
+⚠ [4208/4222] Built LeanFin.Profit (873ms)
+info: LeanFin/Profit.lean:83:0: 'Profit.optimal_indep_of_unlevered_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/Profit.lean:84:0: 'Profit.optimal_increasing_in_profit' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/Profit.lean:85:0: 'Profit.optimal_decreasing_in_profit' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/Profit.lean:86:0: 'Profit.leverage_ratio_decreasing_in_unlevered_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+⚠ [4209/4228] Ran LeanFin.LelandImports:irArts
+⚠ [4213/4228] Ran LeanFin.Profit:irArts
+⚠ [4214/4228] Built LeanFin.Topkis (1.4s)
+info: LeanFin/Topkis.lean:209:0: 'Topkis.argmax_mono' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/Topkis.lean:210:0: 'Topkis.argmax_anti' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/Topkis.lean:211:0: 'Topkis.topkis' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/Topkis.lean:212:0: 'TradeoffTopkis.optimal_increasing_in_tax' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/Topkis.lean:213:0: 'TradeoffTopkis.optimal_increasing_in_profit' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/Topkis.lean:214:0: 'TradeoffTopkis.optimal_decreasing_in_profit' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/Topkis.lean:215:0: 'TradeoffTopkis.optimum_unaffected_by_profit' depends on axioms: [propext, Classical.choice, Quot.sound]
+⚠ [4215/4228] Ran LeanFin.Topkis:irArts
+⚠ [4219/4238] Built LeanFin.Tradeoff (1.6s)
+info: LeanFin/Tradeoff.lean:123:0: 'Tradeoff.exists_optimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/Tradeoff.lean:124:0: 'Tradeoff.optimal_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/Tradeoff.lean:125:0: 'Tradeoff.optimal_increasing_in_tax' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/Tradeoff.lean:126:0: 'Tradeoff.exists_unique_optimal' depends on axioms: [propext, Classical.choice, Quot.sound]
+⚠ [4220/4238] Ran LeanFin.Tradeoff:irArts
+⚠ [4222/4238] Built LeanFin.HWStructure (1.6s)
+info: LeanFin/HWStructure.lean:92:0: 'HW.value_exists_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/HWStructure.lean:93:0: 'HW.value_by_iteration' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/HWStructure.lean:94:0: 'HW.exists_equilibrium_of_monotone' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/HWStructure.lean:95:0: 'HW.no_equilibrium' depends on axioms: [propext, Classical.choice, Quot.sound]
+⚠ [4223/4238] Ran LeanFin.HWStructure:irArts
+⚠ [4687/4715] Built LeanFin.BookAccounting (1.2s)
+info: LeanFin/BookAccounting.lean:29:0: 'BookAccounting.book_leverage_decreasing_in_income' depends on axioms: [propext, Classical.choice, Quot.sound]
+⚠ [4688/4715] Ran LeanFin.BookAccounting:irArts
+⚠ [4689/4715] Built LeanFin.Leland (7.6s)
+info: LeanFin/Leland.lean:799:0: 'Leland.equity_nonneg' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/Leland.lean:800:0: 'Leland.equity_le_at_VBstar' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/Leland.lean:801:0: 'Leland.optimal_coupon' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/Leland.lean:802:0: 'Leland.optimal_coupon_attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/Leland.lean:803:0: 'Leland.debt_capacity' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/Leland.lean:804:0: 'Leland.optimal_coupon_below_capacity' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/Leland.lean:805:0: 'Leland.optimal_coupon_decreasing_in_alpha' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/Leland.lean:806:0: 'Leland.optimal_coupon_increasing_in_tau' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/Leland.lean:807:0: 'Leland.VBstar_decreasing_in_risk' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/Leland.lean:808:0: 'Leland.depends_only_on_X' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/Leland.lean:809:0: 'Leland.Dopt_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/Leland.lean:810:0: 'Leland.VBopt_decreasing_in_risk' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/Leland.lean:811:0: 'Leland.VBopt_increasing_in_r' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/Leland.lean:812:0: 'Leland.VBopt_decreasing_in_alpha' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/Leland.lean:813:0: 'Leland.VBopt_increasing_in_tau' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/Leland.lean:814:0: 'Leland.VBopt_tau_free_when_no_bankruptcy_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/Leland.lean:815:0: 'Leland.vopt_decreasing_in_risk' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/Leland.lean:816:0: 'Leland.vopt_increasing_in_r' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/Leland.lean:817:0: 'Leland.vopt_decreasing_in_alpha' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/Leland.lean:818:0: 'Leland.vopt_increasing_in_tau' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/Leland.lean:819:0: 'Leland.Eopt_tau_free_when_no_bankruptcy_cost' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/Leland.lean:820:0: 'Leland.debt_capacity_attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/Leland.lean:821:0: 'Leland.VBopt_lt_V' depends on axioms: [propext, Classical.choice, Quot.sound]
+⚠ [4690/4715] Ran LeanFin.Leland:irArts
+⚠ [4691/4715] Built LeanFin.LelandODE (2.4s)
+info: LeanFin/LelandODE.lean:176:0: 'Leland.debt_tendsto' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/LelandODE.lean:177:0: 'Leland.firmValue_sub_tendsto' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/LelandODE.lean:178:0: 'Leland.equity_sub_tendsto' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/LelandODE.lean:179:0: 'Leland.equity_smooth_pasting' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/LelandODE.lean:180:0: 'Leland.debt_solves_ode' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/LelandODE.lean:181:0: 'Leland.equity_solves_ode' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/LelandODE.lean:182:0: 'Leland.firmValue_solves_ode' depends on axioms: [propext, Classical.choice, Quot.sound]
+⚠ [4692/4715] Built LeanFin.LelandTopkis (3.6s)
+info: LeanFin/LelandTopkis.lean:138:0: 'LelandTopkis.coupon_decreasing_in_alpha' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/LelandTopkis.lean:139:0: 'LelandTopkis.coupon_increasing_in_tau' depends on axioms: [propext, Classical.choice, Quot.sound]
+⚠ [4693/4715] Ran LeanFin.LelandTopkis:irArts
+⚠ [4694/4715] Ran LeanFin.LelandODE:irArts
+⚠ [4695/4715] Built LeanFin.LelandLeverage (4.1s)
+info: LeanFin/LelandLeverage.lean:226:0: 'Leland.Lopt_decreasing_in_risk' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/LelandLeverage.lean:227:0: 'Leland.Lopt_increasing_in_rate' depends on axioms: [propext, Classical.choice, Quot.sound]
+⚠ [4696/4715] Ran LeanFin.LelandLeverage:irArts
+⚠ [4697/4715] Built LeanFin.LelandUnique (3.6s)
+⚠ [4698/4715] Ran LeanFin.LelandUnique:irArts
+⚠ [4699/4715] Built LeanFin.LelandBook (1.5s)
+info: LeanFin/LelandBook.lean:140:0: 'Leland.book_leverage_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/LelandBook.lean:141:0: 'Leland.book_leverage_lt_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/LelandBook.lean:142:0: 'Leland.book_leverage_increasing_in_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/LelandBook.lean:143:0: 'Leland.market_leverage_indep_of_value' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/LelandBook.lean:144:0: 'Leland.equity_strictMonoOn' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/LelandBook.lean:145:0: 'Leland.market_leverage_decreasing_predetermined' depends on axioms: [propext, Classical.choice, Quot.sound]
+⚠ [4700/4715] Ran LeanFin.LelandBook:irArts
+⚠ [4701/4715] Built LeanFin.LelandDebtSigns (1.7s)
+info: LeanFin/LelandDebtSigns.lean:67:0: 'Leland.Dopt_decreasing_in_risk' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/LelandDebtSigns.lean:68:0: 'Leland.Dopt_increasing_in_rate' depends on axioms: [propext, Classical.choice, Quot.sound]
+⚠ [4702/4715] Ran LeanFin.LelandDebtSigns:irArts
+⚠ [4703/4715] Built LeanFin.LelandStopping (2.1s)
+⚠ [4704/4715] Ran LeanFin.LelandStopping:irArts
+⚠ [4705/4715] Built LeanFin.LelandSpread (1.9s)
+info: LeanFin/LelandSpread.lean:144:0: 'Leland.spreadOpt_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/LelandSpread.lean:145:0: 'Leland.spreadOpt_decreasing_in_rate' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: LeanFin/LelandSpread.lean:146:0: 'Leland.spreadOpt_alpha_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+⚠ [4706/4715] Ran LeanFin.LelandSpread:irArts
+⚠ [4707/4715] Built LeanFin.LelandForms (3.9s)
+⚠ [4708/4715] Ran LeanFin.LelandForms:irArts
+⚠ [4709/4715] Built LeanFin.LelandTableII (2.4s)
+⚠ [4710/4715] Ran LeanFin.LelandTableII:irArts
+⚠ [4711/4715] Built LeanFin.LelandCouponRisk (8.2s)
+⚠ [4712/4715] Ran LeanFin.LelandCouponRisk:irArts
+⚠ [4713/4715] Built LeanFin (930ms)
+⚠ [4714/4715] Ran LeanFin:irArts
+Build completed successfully (4715 jobs).

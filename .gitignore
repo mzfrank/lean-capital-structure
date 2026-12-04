@@ -1,0 +1,18 @@
+# Lean build products and downloaded dependencies
+.lake/
+build/
+*.olean
+*.ilean
+
+# Output written by run_all.sh (the reference copy is in expected_output/)
+output/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Editors and operating systems
+.DS_Store
+Thumbs.db
+.vscode/

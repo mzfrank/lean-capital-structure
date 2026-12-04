@@ -1,0 +1,4 @@
+1. closed form for L* matches Leland's equations: max error 3.3e-16
+2. analytic derivative of log L* matches finite differences: max relative error 1.3e-05
+3. (2+y)(1 - (1+y)^(-1/y)) over y in [1e-6, 1e8]: minimum 1.264241 (needs > 1); limit at y -> 0 is 2(1 - 1/e) = 1.264241
+4. points where d log L*/dX <= 0: 0 of 411600

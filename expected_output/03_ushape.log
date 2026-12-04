@@ -1,0 +1,4 @@
+check against (21) at the base case: 0.06500969180272227 0.06500969180272227
+C* U-shaped in sigma over [0.005, 10]: fails at 0 of 1980 (r, alpha, tau) points
+sigma at which C* is smallest: min 0.071, median 0.329, max 7.230
+share of points whose minimum lies outside [0.05, 0.80]: 0.173

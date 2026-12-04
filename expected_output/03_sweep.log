@@ -1,0 +1,35 @@
+parameter points: 31680  r in [0.01,0.15], sigma in [0.05,0.80], alpha in [0,1], tau in [0.05,0.60]
+strict sign tests: 973440  nonfinite values: 0
+  C   in r   claimed +: strict sign holds everywhere
+  C   in a   claimed -: strict sign holds everywhere
+  C   in t   claimed +: strict sign holds everywhere
+  D   in s2  claimed -: strict sign holds everywhere
+  D   in r   claimed +: strict sign holds everywhere
+  D   in a   claimed -: strict sign holds everywhere
+  D   in t   claimed +: strict sign holds everywhere
+  L   in s2  claimed -: strict sign holds everywhere
+  L   in r   claimed +: strict sign holds everywhere
+  L   in a   claimed -: strict sign holds everywhere
+  L   in t   claimed +: strict sign holds everywhere
+  R   in s2  claimed +: strict sign holds everywhere
+  R   in r   claimed +: strict sign holds everywhere
+  R   in a   claimed -: strict sign holds everywhere
+  R   in t   claimed +: strict sign holds everywhere
+  YS  in s2  claimed +: strict sign holds everywhere
+  YS  in r   claimed -: strict sign holds everywhere
+  YS  in a   claimed -: strict sign holds everywhere
+  YS  in t   claimed +: strict sign holds everywhere
+  v   in s2  claimed -: strict sign holds everywhere
+  v   in r   claimed +: strict sign holds everywhere
+  v   in a   claimed -: strict sign holds everywhere
+  v   in t   claimed +: strict sign holds everywhere
+  E   in s2  claimed +: strict sign holds everywhere
+  E   in r   claimed -: strict sign holds everywhere
+  E   in a   claimed +: strict sign holds everywhere
+  E   in t   claimed -: strict sign holds everywhere
+  VB  in s2  claimed -: strict sign holds everywhere
+  VB  in r   claimed +: strict sign holds everywhere
+  VB  in a   claimed -: strict sign holds everywhere
+  VB  in t   claimed +: strict sign holds everywhere
+exact zero cases (E and VB in tau at alpha = 0; yield spread in r at alpha = 1): 8640 tests, 0 failures
+  C*  U shaped in sigma over [0.05,0.80]: not U shaped at 342 of 1980 (r, alpha, tau) points

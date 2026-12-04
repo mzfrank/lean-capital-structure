@@ -1,0 +1,3 @@
+output/work/run3_sonnet.lean:69:8: warning: declaration uses `sorry`
+output/work/run3_sonnet.lean:78:8: warning: declaration uses `sorry`
+output/work/run3_sonnet.lean:86:8: warning: declaration uses `sorry`

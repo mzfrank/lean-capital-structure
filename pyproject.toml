@@ -1,0 +1,6 @@
+[project]
+name = "leanfin-numerical-checks"
+version = "1.0.0"
+description = "Numerical sign checks for Leland (1994), Table II"
+requires-python = ">=3.12"
+dependencies = ["numpy==2.5.3"]
