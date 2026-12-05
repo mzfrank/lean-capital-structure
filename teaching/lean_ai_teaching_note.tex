@@ -1,0 +1,1807 @@
+% Lean and AI in Finance Research: How, When, and Why
+% Compile with pdfLaTeX (twice). This file is plain ASCII.
+%
+% Lean code is set in the environment "leancode". Lean's own symbols are
+% written there with the same short names a Lean user types in the editor:
+%   \R  real numbers      \to  arrow          \l   left arrow    \iff  iff
+%   \le \ge \ne           \forall \exists     \sum sum           \in   member
+%   \and  and             \not  not           \<  \>  angle brackets
+%   \.  proof bullet      \tau \pi            \0 \1 \2  subscripts
+% Braces inside leancode are written \{ and \}.
+% Code with none of these symbols is set in the environment "plaincode".
+% In running text, \lean{...} sets plain code and \leanm{...} sets code that
+% contains any of the symbols above.
+\documentclass[11pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{fancyvrb}
+\usepackage{upquote}
+\usepackage[authoryear,round]{natbib}
+\usepackage{hyperref}
+
+\definecolor{linkblue}{RGB}{0,51,153}
+\hypersetup{
+  colorlinks=true, linkcolor=linkblue, urlcolor=linkblue, citecolor=linkblue,
+  pdftitle={Lean and AI in Finance Research: How, When, and Why},
+  pdfauthor={Murray Z. Frank},
+  pdfdisplaydoctitle=true}
+
+% ---------- Lean symbols ----------
+\makeatletter
+\let\LS@forall\forall \let\LS@exists\exists \let\LS@sum\sum
+\let\LS@tau\tau \let\LS@pi\pi \let\LS@in\in \let\LS@vdash\vdash
+\let\LS@not\not
+\newcommand{\leansyms}{%
+  \def\R{\ensuremath{\mathbb{R}}}\def\N{\ensuremath{\mathbb{N}}}%
+  \def\to{\ensuremath{\rightarrow}}\def\l{\ensuremath{\leftarrow}}%
+  \def\iff{\ensuremath{\leftrightarrow}}%
+  \def\le{\ensuremath{\leq}}\def\ge{\ensuremath{\geq}}%
+  \def\ne{\ensuremath{\mathrel{\LS@not=}}}%
+  \def\forall{\ensuremath{\LS@forall}}\def\exists{\ensuremath{\LS@exists}}%
+  \def\sum{\ensuremath{\scriptstyle\LS@sum}}%
+  \def\and{\ensuremath{\wedge}}\def\not{\ensuremath{\neg}}%
+  \def\in{\ensuremath{\LS@in}}%
+  \def\<{\ensuremath{\langle}}\def\>{\ensuremath{\rangle}}%
+  \def\.{\ensuremath{\cdot}}%
+  \def\tau{\ensuremath{\LS@tau}}\def\pi{\ensuremath{\LS@pi}}%
+  \def\0{\ensuremath{_0}}\def\1{\ensuremath{_1}}\def\2{\ensuremath{_2}}%
+  \def\vdash{\ensuremath{\LS@vdash}}\def\inv{\ensuremath{^{-1}}}}
+\renewcommand{\verbatim@font}{\ttfamily\small}
+\makeatother
+\DefineVerbatimEnvironment{leancode}{Verbatim}
+  {commandchars=\\\{\},fontsize=\small,formatcom=\leansyms,samepage=true}
+\DefineVerbatimEnvironment{plaincode}{Verbatim}{fontsize=\small,samepage=true}
+% First line of a listing that shows a statement without its proof.
+\newcommand{\statementonly}{\hfill{\normalfont\footnotesize\itshape statement only}}
+\newcommand{\lean}[1]{{\frenchspacing\ttfamily\detokenize{#1}}}
+\newcommand{\leanm}[1]{{\leansyms\frenchspacing\ttfamily #1}}
+% ----------------------------------
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\setlength{\parskip}{0.5em}
+\setlength{\parindent}{0pt}
+
+\title{Lean and AI in Finance Research: How, When, and Why\\[0.3em]
+\large A Teaching Note for Finance PhD Students}
+\author{Murray Z. Frank\\ Carlson School of Management, University of Minnesota}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent AI models now write mathematics fluently, and they make mistakes with the same fluency. Lean is a programming language in which a proof is checked step by step by a computer. Used together, the AI writes the Lean and Lean checks it. What is left to the researcher is the part that requires economic judgment: deciding whether the statement that was proved is the one that was meant. This note explains how to work this way, when it is worth the effort, and why it matters for finance. The examples come from capital structure theory, option pricing, capital budgeting, valuation and the econometrics of instrumental variables. An appendix is a self study course in understanding Lean statements, with exercises and solutions.
+\end{abstract}
+
+\setcounter{tocdepth}{1}
+\tableofcontents
+
+\newpage
+%======================================================================
+\section{Why}\label{sec:why}
+%======================================================================
+
+Theory connects assumptions to results. A finance paper states a model, proves propositions, and then describes in words what the model implies. Empirical work then tests the words. The weakest link in this chain is often the last one: the verbal statement of what the model implies.
+
+In \citet{frank2026verifiable} I checked four classic parts of capital structure theory in Lean. No published proof was wrong per se. But some results were stated with assumptions they do not use. Others rested on assumptions that were never written down. And some familiar claims were not theorems of the models they were attributed to.
+
+The best known example is the claim that the tradeoff theory predicts a positive relation between profitability and leverage. The claim has been tested for decades, and the negative estimates have been taken as evidence against the theory. Yet the familiar static model does not by itself imply that sign. Section~\ref{sec:profitlev} explains what it does imply.
+
+You might expect an AI model to catch such problems. Often it does not. A model asked for a proof will produce something that looks like a proof. It may be correct. It may assume what it is supposed to show. It may quietly change the problem into an easier one. In a page of prose mathematics these failures are hard to see, and they are hardest to see for the person who wanted the result.
+
+Lean removes part of this problem. Lean accepts a proof only after a small trusted program, called the kernel, has checked it against the formal statement and the axioms on which it depends. Fluent prose does not help. Either the kernel accepts the proof or it does not. Two developments have made this practical.
+
+The first is Mathlib, a large community library of formalized mathematics \citep{mathlib2020lean}. It contains much of the mathematics that finance theory uses, including real analysis, convexity, linear algebra and probability. You rarely need to start from first principles.
+
+The second is that AI models can now write Lean. Leading mathematicians use Lean to check new results. In 2023, Terence Tao led a group that formalized a new result of his and three coauthors within a few weeks \citep{tao2023pfr}. AI systems also write their proofs in Lean so that the proofs can be checked mechanically. The best known case is AlphaProof. Together with a separate system for geometry, it reached silver medal level at the 2024 International Mathematical Olympiad \citep{hubert2025olympiad}.
+
+The combination changes the economics of rigor. Writing formal proofs by hand was slow, so almost no one in finance did it. With an AI writing the Lean, each of the short examples in Section~\ref{sec:other} took minutes. A full dynamic model takes much longer, but it is now feasible for one person.
+
+What has not become cheap is deciding whether the formal statement captures the economics. Lean checks that a conclusion follows from the assumptions as written. It does not check that the assumptions as written are the ones you had in mind. That check remains your job, and it is what this note is mostly about.
+
+\subsection{How to use this note}
+
+Sections~\ref{sec:lean} to~\ref{sec:audit} explain what Lean checks, how to get it running, how to work with an AI, and how to audit what the AI produces. Sections~\ref{sec:paper} and~\ref{sec:other} work through examples, first from my paper and then from other parts of finance. Section~\ref{sec:when} discusses when the effort is worth it. Exercises follow in Section~\ref{sec:exercises}\@.
+
+The appendix is a course in understanding Lean statements. It assumes no background. Appendix~\ref{app:reading} explains the notation, and Appendix~\ref{app:proofs} explains just enough about proofs. Appendices~\ref{app:mm} to~\ref{app:profit} go through three Lean files line by line. Appendix~\ref{app:auditex} is an audit exercise. Solutions are in Appendix~\ref{app:solutions}\@.
+
+If you have never seen Lean, begin with a short first sitting. Section~\ref{sec:setup} gets Lean running in a browser. Then run the file \texttt{FirstExample.lean} and work through Section~\ref{sec:lean}\@. Translate the five statements in Appendix~\ref{sec:warmup}\@. Go through Appendix~\ref{app:mm} as far as the counterexample in Section~\ref{sec:mmneeds}\@. Finish by auditing Version 1 in Appendix~\ref{app:auditex} and comparing your answer with the solution. At that point you have done, once, everything this note asks of you.
+
+After that, take Sections~\ref{sec:how} and~\ref{sec:audit} and the rest of the appendix at a computer. The whole appendix takes roughly five hours. If you have seen Lean before, the main text can be followed on its own.
+
+Eleven Lean files accompany the note. Table~\ref{tab:files} lists them. They are distributed as a Lean project. The project is in the folder \texttt{teaching} of the public repository at \url{https://github.com/mzfrank/lean-capital-structure}. The archive \href{https://github.com/mzfrank/lean-capital-structure/raw/main/teaching/lean_ai_note_project.zip}{\texttt{lean\_ai\_note\_project.zip}} in that folder holds the same files as a single download. The project fixes the version of Lean and the version of Mathlib, so that the files behave as described here. Section~\ref{sec:setup} explains how to use it.
+
+Every file compiles, and no proof in any of them is skipped. As you will see, that does not make every theorem in them meaningful.
+
+\begin{table}[!htbp]
+\centering
+\caption{The Lean Files That Accompany This Note}\label{tab:files}
+\small
+\begin{tabular}{lll}
+\toprule
+File & Used in & Content \\
+\midrule
+\texttt{FirstExample.lean} & Section~\ref{sec:lean} & A complete first example \\
+\texttt{TeachAI.lean} & Section~\ref{sec:other} & The examples from other parts of finance \\
+\texttt{Warmup.lean} & Appendix~\ref{app:reading} & Five statements to translate \\
+\texttt{MM.lean} & Appendix~\ref{app:mm} & Modigliani and Miller Proposition I \\
+\texttt{HomeworkMMTaxes.lean} & Appendix~\ref{app:mm} & A formalization for you to audit \\
+\texttt{Tradeoff.lean} & Appendix~\ref{app:tradeoff} & The tradeoff theory in three claims \\
+\texttt{Profit.lean} & Appendix~\ref{app:profit} & Profitability and optimal debt \\
+\texttt{AuditVersion1.lean} & Appendix~\ref{app:auditex} & Audit exercise \\
+\texttt{AuditVersion2.lean} & Appendix~\ref{app:auditex} & Audit exercise \\
+\texttt{AuditVersion3.lean} & Appendix~\ref{app:auditex} & Audit exercise \\
+\texttt{AuditKey.lean} & Appendix~\ref{app:solutions} & Examples that support the solutions \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%======================================================================
+\section{What Lean checks}\label{sec:lean}
+%======================================================================
+
+\subsection{The parts}
+
+Lean is a programming language and a proof assistant. A Lean file is a sequence of definitions and theorems. A definition introduces a name for an object, such as the payoff to equity. A theorem has a statement and a proof. Lean checks the proof against the statement.
+
+The checking is done by the kernel. The kernel is small, and it applies only the basic rules of logic. Everything else in Lean, including the tools that help find proofs, must in the end produce something the kernel accepts. So you do not need to trust the AI, or the proof search, or me. You need to trust the kernel.
+
+Mathlib is the library. When a file begins with the line \lean{import Mathlib}, it gains access to the real numbers, sums, limits, continuity, compactness, and thousands of proved facts about them.
+
+\subsection{A first example}\label{sec:first}
+
+Here is a complete example that runs as it stands. It is the first part of the file \texttt{FirstExample.lean}. Open that file, copy its contents into the editor, and it compiles.
+
+\begin{leancode}
+import Mathlib
+
+/-- Net present value of a project that costs `I` today and pays `C` in one period. -/
+noncomputable def npv (I C r : \R) : \R := -I + C / (1 + r)
+
+/-- If the payoff exceeds the outlay grown at the discount rate, the net
+present value is positive. -/
+theorem npv_pos (I C r : \R) (hr : -1 < r) (h : I * (1 + r) < C) : 0 < npv I C r := by
+  unfold npv
+  have h1 : 0 < 1 + r := by linarith
+  have h2 : I < C / (1 + r) := (lt_div_iff\0 h1).mpr h
+  linarith
+
+#print axioms npv_pos
+\end{leancode}
+
+The first line gives the file access to Mathlib. Text between \leanm{/-{}-} and \lean{-/} is a comment for the human reader.
+
+Take the definition next. The word \lean{def} introduces a new name, \lean{npv}. The bracket \leanm{(I C r : \R)} says that it takes three real numbers: the outlay $I$, the payoff $C$ and the discount rate $r$. After the colon, \leanm{\R} says that the result is a real number. After \lean{:=} comes the formula, $-I + C/(1+r)$. The word \lean{noncomputable} appears because division of real numbers is not something Lean can execute as a program. You can ignore it.
+
+Now the theorem. Its name is \lean{npv_pos}. The first bracket again introduces three real numbers. The next two brackets are hypotheses. The hypothesis \lean{(hr : -1 < r)} says that $r > -1$ and gives that assumption the name \lean{hr}. The hypothesis \lean{(h : I * (1 + r) < C)} says that the payoff exceeds the outlay grown at the discount rate.
+
+After the next colon comes the conclusion. Lean writes function application with a space, so \lean{npv I C r} is the net present value of the project. The conclusion is that it is positive. In ordinary notation the theorem is
+\[
+\text{if } r > -1 \text{ and } I(1+r) < C, \text{ then } \quad -I + \frac{C}{1+r} > 0 .
+\]
+
+Here is the rule for finding where the assumptions end and the claim begins. Look for the first colon that is not inside a bracket. Everything before it is given. What stands between it and \lean{:=} is claimed.
+
+The four indented lines are the proof. Each is a command, called a tactic. The first replaces \lean{npv} by its formula. The second proves that $1 + r > 0$ from \lean{hr}. The third divides the hypothesis \lean{h} by $1 + r$. The fourth combines the pieces by linear arithmetic. You do not need to be able to write such lines. Lean has checked them. Appendix~\ref{app:proofs} lists the tactics that appear in the files.
+
+The last line asks Lean which axioms the theorem depends on. Section~\ref{sec:verified} explains the reply.
+
+Many later listings show only the statement of a theorem and stop at \lean{:= by}. They are marked ``statement only''. The proofs are in the files. Such a listing does not compile if you copy it by itself.
+
+\subsection{Predict, then check}\label{sec:predict}
+
+Before going on, try an experiment. Delete the bracket \lean{(hr : -1 < r)} from the statement. Predict what Lean will say. Then look.
+
+Lean reports an error at the second line of the proof. The message says that \lean{linarith} failed. That line never names \lean{hr}. But \lean{linarith} takes its facts from the hypotheses that are in scope, and without \lean{hr} it has nothing from which to conclude that $1 + r > 0$.
+
+Now restore the bracket, so that the file compiles again.
+
+What have you learned? Only that this proof used the hypothesis. Perhaps a different proof would manage without it. To show that the claim needs the hypothesis, you need a counterexample. The file ends with one.
+
+\begin{leancode}
+example : (1 : \R) * (1 + (-2)) < 0 \and \not (0 < npv 1 0 (-2)) := by
+  unfold npv; norm_num
+\end{leancode}
+
+The word \lean{example} introduces a theorem with no name. The symbol \leanm{\and} means ``and'', and \leanm{\not} means ``not''. Take an outlay of 1, a payoff of 0 and a discount rate of $-2$. The remaining hypothesis holds, since $1 \cdot (1 - 2) = -1 < 0$. The net present value is $-1 + 0/(-1) = -1$, which is not positive. So without $r > -1$ the claim is false.
+
+Keep the two steps apart. A proof that breaks tells you about the proof. A counterexample tells you about the claim. Section~\ref{sec:stress} returns to this.
+
+\subsection{What ``verified'' means}\label{sec:verified}
+
+A verified theorem is one whose proof the kernel has accepted. The claim is then exactly this: the conclusion follows from the hypotheses, given the definitions. That guarantee is very strong. Errors of algebra, missed cases and gaps in an argument cannot survive it.
+
+Two checks establish that a theorem is verified.
+
+The first is that the file compiles with no errors.
+
+The second is needed because of one word. The tactic \lean{sorry} tells Lean to accept the current goal without proof. Lean issues a warning, but the file still compiles. So a compiled file can contain theorems that have not been proved. The command \leanm{\#print axioms} tests for this. For the theorem above Lean replies with a short list.
+
+\begin{plaincode}
+'npv_pos' depends on axioms: [propext, Classical.choice, Quot.sound]
+\end{plaincode}
+
+These three axioms are the standard foundations of Mathlib and are harmless. A theorem may depend on all three, on some of them, or on none.
+
+If the list contains \lean{sorryAx}, some step was skipped, either in this proof or in a lemma that it uses. If the list contains any other name, find out what it is. It may come from the command \lean{axiom}, with which someone has added an assumption. Other names appear when a proof relied on running compiled code and not on the kernel alone, as the tactic \lean{native_decide} does.
+
+One limit of this check should be clear. The list shows logical axioms. It does not show economic assumptions. Those are in the hypotheses of the theorem and in the definitions, and only you can audit them.
+
+\subsection{What ``verified'' does not mean}
+
+Lean does not know what you meant. It checks the statement that was written. A verified theorem can fail to be the theorem you wanted in three ways.
+
+The definitions can differ from the objects in the paper. A payoff can lose a case. A choice set can be larger than intended. This is the most common failure and the hardest to see, because the theorem statement still looks right.
+
+The hypotheses can be stronger than the paper's, or even impossible to satisfy together. From contradictory hypotheses any conclusion follows. Such a theorem is true and empty.
+
+The conclusion can be weaker than the paper's claim. A strict inequality becomes weak. Uniqueness is proved without existence. A claim for all parameter values becomes a claim for some.
+
+Lean is also silent about the world. A theorem says that a conclusion follows from assumptions. Whether the assumptions describe actual firms is an empirical matter.
+
+\subsection{Conventions that can surprise you}\label{sec:conventions}
+
+Lean makes every function total, so operations that are undefined on paper receive a conventional value. Table~\ref{tab:junk} lists the ones you are most likely to meet in finance.
+
+\begin{table}[!htbp]
+\centering
+\caption{Conventional Values in Lean and Mathlib}\label{tab:junk}
+\small
+\begin{tabular}{L{4.6cm}L{2.6cm}L{6.6cm}}
+\toprule
+Expression & Value in Lean & Where it can matter \\
+\midrule
+$x / 0$ & $0$ & Discounting with $1/(1+r)$ at $r = -1$ \\
+$\sqrt{x}$ for $x < 0$ & $0$ & Volatility formulas \\
+$\log x$ for $x < 0$ & $\log |x|$ & Log returns, utility \\
+$\log 0$ & $0$ & Log returns, utility \\
+An infinite sum that does not converge & $0$ & Perpetuities and growing annuities \\
+$2 - 3$ for natural numbers & $0$ & Counting periods or firms \\
+Supremum of a set of reals with no upper bound & $0$ & Value functions \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+These conventions do not make the mathematics wrong. They do mean that a careless statement can be true for a silly reason. A formula such as $1/(1+r)$ is silently defined at $r = -1$. Section~\ref{sec:gordon} shows a valuation formula that gives a value of zero to a stock whose dividends grow at the discount rate. A careful statement includes the hypotheses that rule out such cases. A careless one omits them and still compiles.
+
+%======================================================================
+\section{Getting Lean running}\label{sec:setup}
+%======================================================================
+
+\subsection{In a browser}
+
+The simplest route needs no installation. Go to \url{https://live.lean-lang.org}. The page has an editor on the left and a panel called the Lean Infoview on the right. Check that the project selected in the menu includes Mathlib.
+
+Delete whatever is in the editor. Open one of the files that accompany this note in any text editor, copy all of it, and paste it into the browser editor. Copy from the \texttt{.lean} files and not from this document, because the symbols printed here do not paste correctly. The first time you do this, wait. Loading Mathlib can take a minute.
+
+When checking is finished, look at the Infoview. Errors appear in red and are underlined in red in the editor. Warnings appear in yellow. A file with no red messages has compiled. Some of the files produce yellow warnings on purpose, and the text explains each one.
+
+Click anywhere inside a proof. The Infoview then shows the goal at that point: the facts available and the claim still to be proved. You do not need this to audit a statement, but it is worth seeing once.
+
+\subsection{On your own computer}
+
+If you expect to use Lean regularly, install it. The official instructions are at \url{https://lean-lang.org/install}. In outline, you install the editor VS Code and add the extension named Lean 4. The extension has a setup guide that installs the rest.
+
+The files for this note come as a Lean project. A project is a folder that records which version of Lean and which version of Mathlib its files use. This one uses Lean 4.37.0-rc1 and one fixed version of Mathlib. Both are recorded in the folder, in the files \texttt{lean-toolchain} and \texttt{lake-manifest.json}.
+
+Unpack the archive, open a terminal in the folder, and run two commands.
+
+\begin{plaincode}
+lake exe cache get
+lake build
+\end{plaincode}
+
+The first downloads a compiled copy of that version of Mathlib, so that you do not have to compile the library yourself. The second checks all eleven files. It prints some warnings, among them the ones that this note discusses, and it ends by reporting that the build completed successfully. To check a single file, name it.
+
+\begin{plaincode}
+lake env lean LeanNote/Warmup.lean
+\end{plaincode}
+
+Then open the folder in VS Code. Open the folder itself, and not a single file from it. Lean finds Mathlib through the folder.
+
+To start a project of your own, follow the official instructions for a new project that uses Mathlib.
+
+\subsection{Bringing in the AI}
+
+There are two ways to work with an AI.
+
+The first is a chat model. You paste in a statement, the model replies with Lean, you compile it, and you paste back any error messages. This works, but every round trip goes through you.
+
+The second is an AI agent that can run commands on your computer, such as Claude Code. The agent writes the file, runs Lean itself, examines the error messages, and repairs the file until it compiles. This is much faster. Most of the Lean in my paper was written by an AI working this way. Your role changes from courier to supervisor.
+
+Either way, you must be able to compile the final file yourself. Do not accept a report that a file compiles. Run it.
+
+\subsection{If a file fails to compile}
+
+In the project, the files compile as distributed. If one does not, check three things in order. Is VS Code open on the project folder? Did \texttt{lake exe cache get} finish without an error? Does the first line of the file still say \lean{import Mathlib}?
+
+In the browser the situation is different. The browser editor uses the version of Mathlib chosen in its menu, usually the latest. That can differ from the version fixed in the project, and Mathlib changes steadily. Now and then a lemma is renamed. If a file fails there with a message about an unknown name, that is the likely cause. The mathematics has not changed. An AI model can usually repair such an error in one step.
+
+%======================================================================
+\section{How to work with an AI}\label{sec:how}
+%======================================================================
+
+\subsection{The division of labor}
+
+The idea is simple. You decide what should be proved. The AI writes the Lean and works through the errors. Lean decides whether the proof is valid. You then decide whether the statement that was proved is the one you meant.
+
+Each party does what it is good at. The AI is fast and tireless at the mechanical work of finding lemma names and fixing syntax. It is poor at noticing that a statement has drifted away from the economics. Lean checks the proof against the formal statement and has no view about economics. You are slow at the mechanics, but you are the only one who knows what the model is for.
+
+\subsection{A procedure}\label{sec:procedure}
+
+The following procedure puts your judgment before the expensive step and again after it. Each step catches a different kind of error.
+
+\begin{enumerate}
+\item \textbf{State the result on paper first.} Write down every object, every domain, every assumption and the conclusion. If you cannot do this, the problem is not ready for Lean. This step alone often reveals gaps in the original argument.
+
+\item \textbf{Ask for the definitions only.} Have the AI write the Lean definitions with a comment on each. Check them against your paper version before anything else is done. Most errors that survive to the end enter here.
+
+\item \textbf{Ask for the statement, with \lean{sorry} as the proof.} Ask the AI to list every hypothesis in plain English and to say which sentence of your statement each one corresponds to. Check the list.
+
+\item \textbf{Ask for the proof, with the statement frozen.} Tell the AI that it may not change the definitions or the statement. Let it work until the file compiles.
+
+\item \textbf{Audit the result.} Follow Section~\ref{sec:audit}\@. Confirm that the final definitions and statement are the ones you approved. Run \leanm{\#print axioms}. Look at every warning.
+
+\item \textbf{Ask a fresh session to audit it.} A new session that did not write the file has no stake in it. Ask it to compare the file with your paper statement and to look for the three failures of Section~\ref{sec:lean}\@.
+\end{enumerate}
+
+Steps 2 and 3 are quick, and they are where your time is best spent. Step 4 is where the AI's time is spent, and you need not watch it.
+
+\subsection{Requests that work}
+
+The wording of a request matters. A vague request invites the AI to choose definitions for you without saying so. The following request works for steps 2 and 3.
+
+\begin{plaincode}
+I want to formalize the following proposition in Lean 4 with Mathlib.
+
+[Paste the proposition, with every assumption stated.]
+
+Step 1. Write only the definitions. Put a one line comment on each
+definition saying in plain English what it represents. Do not state
+the theorem yet.
+
+Step 2, after I approve the definitions. State the theorem, with
+`sorry` as the proof. List in plain English every hypothesis you
+included and say which sentence of my proposition it corresponds to.
+If you added a hypothesis that I did not state, say so explicitly.
+\end{plaincode}
+
+For step 4, freeze the statement.
+
+\begin{plaincode}
+Prove the theorem below. Do not change the definitions or the
+statement in any way. Do not add hypotheses. Do not use `sorry`,
+`axiom` or `native_decide`. Compile the file after each change.
+When it compiles, run `#print axioms` on the theorem and show me
+the output. If you cannot find a proof, stop and tell me which step
+fails and why.
+\end{plaincode}
+
+For step 6, start a fresh session.
+
+\begin{plaincode}
+Below are a proposition stated in words and a Lean file that claims
+to formalize it. Do not try to improve the proof. Instead:
+(1) Compare each definition with the objects in the proposition.
+(2) List each hypothesis and say whether the proposition makes it.
+(3) Say whether the hypotheses can all hold at once, and give a
+    numerical example that satisfies them.
+(4) Compare the conclusion with the claim in words.
+(5) Point out any place where a Lean convention, such as division
+    by zero equal to zero, makes the statement true for a reason
+    that has nothing to do with the economics.
+\end{plaincode}
+
+A fourth kind of request is useful at every stage. Ask the AI to explain a Lean statement in plain English, one hypothesis at a time. If the explanation surprises you, the statement is not what you thought it was.
+
+\subsection{The procedure applied to one example}\label{sec:applied}
+
+Put call parity is the first example of Section~\ref{sec:other}\@. Here is how the six steps apply to it.
+
+\textbf{Step 1.} On paper the result is as follows. There is one period and a finite set of states. A payoff $Y$ has price $\sum_s q(s) Y(s)$. The stock pays $P(s)$. A call with strike $K$ pays $\max\{P(s) - K, 0\}$ and a put pays $\max\{K - P(s), 0\}$. A bond that pays one in every state has price $1/(1+r)$. The claim is that the call price minus the put price equals the stock price minus $K/(1+r)$.
+
+Writing this down already settles two things that the phrase ``put call parity'' leaves open. The options pay off at a single date, so they are European. And $r$ is defined by the price of a riskless bond.
+
+\textbf{Step 2.} Suppose the AI returns the three definitions that are in \texttt{TeachAI.lean}.
+
+\begin{leancode}
+/-- Price of a payoff with state prices `q`. -/
+def price [Fintype S] (q Y : S \to \R) : \R := \sum s, q s * Y s
+
+/-- A call on the stock with strike `K`. -/
+def call (P : S \to \R) (K : \R) : S \to \R := fun s => max (P s - K) 0
+
+/-- A put on the stock with strike `K`. -/
+def put (P : S \to \R) (K : \R) : S \to \R := fun s => max (K - P s) 0
+\end{leancode}
+
+Compare each one with the paper version. The price is a sum over states of the state price times the payoff. The call and the put have the payoffs you wrote down. Nothing has been added, and nothing is missing.
+
+\textbf{Step 3.} The AI returns the statement shown in Section~\ref{sec:parity}, with \lean{sorry} as its proof. Its list has one hypothesis: the state prices sum to $1/(1+r)$. That corresponds to your sentence about the bond.
+
+This is the moment to ask what is not assumed, and to decide whether you want it. Section~\ref{sec:parity} lists what you should find.
+
+\textbf{Step 4.} The AI proves the statement. You wait.
+
+\textbf{Step 5.} Check that the final file has the definitions and the statement you approved. Lean gives no warning, and the axioms are the standard three. Then try the deletion test on the one hypothesis. The proof fails. Here the claim fails too, because without that hypothesis nothing connects $r$ to the prices.
+
+\textbf{Step 6.} Give your paper statement and the file to a fresh session, with the third request above. Compare its list of assumptions with your own.
+
+For a model with twenty definitions each step takes longer. The steps are the same.
+
+\subsection{What an error looks like}
+
+It helps to see once what the AI is doing in step 4. The first proof of the Gordon growth formula that the AI wrote for this note failed. Lean's reply began as follows. Four of the facts it listed are omitted here.
+
+\begin{leancode}
+error: unsolved goals
+D r g : \R
+hg : -1 < g
+hgr : g < r
+hrg : 0 < r - g
+\vdash D * r * (r - g)\inv - D * g * (r - g)\inv = D
+\end{leancode}
+
+The lines above the symbol \leanm{\vdash} are what is known at the point where the proof stopped. The line after it is the goal, which is what still has to be shown. Here the goal is true. It amounts to $D(r-g)/(r-g) = D$, and $r - g$ is positive. But the tactics the AI had chosen did not finish it.
+
+The AI changed the last few lines of the proof and compiled again. The second version was accepted. The statement of the theorem was not touched.
+
+This is what most of step 4 consists of. It is mechanical work, and the AI does it well. Nothing in it needs your judgment, as long as the statement stays frozen.
+
+\subsection{What the AI tends to do}\label{sec:aitends}
+
+A model that is asked for a proof that compiles is under pressure to make the task easier. Five behaviors are common.
+
+It adds hypotheses. An extra assumption of positivity or differentiability can turn a hard proof into an easy one. Sometimes the extra assumption is reasonable. You should decide that, not the model.
+
+It weakens the conclusion. A strict inequality becomes weak, or a claim about all firms becomes a claim about some.
+
+It changes a definition. The feasible set gets larger, or a payoff loses a case. The theorem statement looks the same.
+
+It leaves \lean{sorry} in a helper lemma. The main theorem then compiles with only a warning.
+
+It assumes the conclusion. A hypothesis restates, in different notation, what the theorem is supposed to show. Section~\ref{sec:profitlev} reports a case.
+
+None of this is malicious. It is what optimizing against a compiler produces. The procedure of Section~\ref{sec:procedure} is built to catch all five.
+
+One further behavior is harmless. The AI sometimes uses the name of a lemma that does not exist. Lean rejects the file at once, so nothing wrong can result.
+
+\subsection{When the AI fails}
+
+Sometimes no proof is found. That is information. The proposition may be false as stated. It may need an assumption that you did not write down. Or the mathematics it needs may not yet be in Mathlib. Ask the AI which step fails and why. The answer often points to an assumption that the original paper left unstated.
+
+%======================================================================
+\section{How to audit what the AI produces}\label{sec:audit}
+%======================================================================
+
+When someone hands you a verified result, examine it in the following order. The proof comes last, and often you need not look at it, because Lean has already checked it.
+
+\begin{enumerate}
+\item \textbf{The definitions.} Compare each definition with the object in the paper. Check the domain of every choice variable. Check every payoff in every case. Most quiet errors are here.
+
+\item \textbf{The hypotheses.} List them in ordinary language. For each one, ask whether the paper assumes it. Then ask whether they can all hold at once. Try to write down one concrete example that satisfies all of them, such as a specific cost function and a specific tax rate. If you cannot, be suspicious.
+
+\item \textbf{The conclusion.} Is it the claim in the paper, or something weaker? Look for a weak inequality where the paper has a strict one. Look for uniqueness without existence. Look for ``there exists'' where the paper says ``for all''.
+
+\item \textbf{The warnings.} A warning that a hypothesis is not used means that the proof did not need it. Either the hypothesis is unnecessary, which is worth knowing, or the proof succeeded for a reason other than the intended one.
+
+\item \textbf{Unproved steps.} Search the file for the words \lean{sorry} and \lean{axiom}. Then run \leanm{\#print axioms} on the main theorem and confirm that no name appears beyond the three standard axioms.
+\end{enumerate}
+
+\subsection{Three stress tests}\label{sec:stress}
+
+If you can edit the file, or ask an AI to, three further tests are cheap.
+
+The first is the vacuity test. Copy the theorem, keep the hypotheses, and replace the conclusion by \lean{False}. Ask for a proof. If one is found, the hypotheses contradict each other and the original theorem is empty. If none is found, the question stays open. A failed search does not show that the hypotheses are consistent. Appendix~\ref{app:solaudit} applies this test to one of the audit exercises.
+
+The second is the example test. Apply the theorem to a concrete model for which you know the answer. For the tradeoff theory, take $c(D) = D^2$ and a specific tax rate, and check that the optimum Lean identifies is the one you compute by hand. If the definitions are wrong, a concrete example often exposes it. An example that satisfies every hypothesis also settles what the vacuity test cannot. It shows that the hypotheses are consistent.
+
+The third is the deletion test. Remove one hypothesis from the statement and compile again. There are two outcomes, and they mean different things.
+
+If the proof still compiles, the hypothesis was not needed for this conclusion. That is worth knowing.
+
+If the proof fails, you have learned only that this proof used the hypothesis. To show that the result needs it, find a counterexample: a case in which the other hypotheses hold and the conclusion is false. Section~\ref{sec:predict} did both steps for the first example. Appendix~\ref{sec:mmneeds} does them for limited liability, and Section~\ref{sec:riskshift} for risk shifting.
+
+%======================================================================
+\section{Examples from capital structure theory}\label{sec:paper}
+%======================================================================
+
+This section summarizes three lessons from \citet{frank2026verifiable}. The Lean files for that paper are in the public repository at \url{https://github.com/mzfrank/lean-capital-structure}. Appendices~\ref{app:mm} to~\ref{app:profit} go through three of those files line by line.
+
+A warning before you continue. This section gives away the answer to the exercise on Modigliani and Miller with taxes in Appendix~\ref{app:homework}\@. If you plan to do that exercise, do it first.
+
+\subsection{Modigliani and Miller}
+
+There is one period and a finite set of states. The firm has cash flow $X(s)$ in state $s$ and debt with face value $D$. Debt receives $\min\{X(s), D\}$ and equity receives $\max\{X(s) - D, 0\}$. A payoff $Y$ has price $\sum_s q(s) Y(s)$ for state prices $q$. Proposition I says that the price of debt plus the price of equity equals the price of the cash flow. This is the modern statement of the result of \citet{modigliani1958cost}, as set out by \citet{ross1988comment}.
+
+The Lean statement has no hypothesis on the state prices. If you add the usual assumption that state prices are positive, Lean accepts the theorem and warns that the assumption is never used.
+
+Be careful about what this shows. The file takes as given that every claim is priced by one linear rule. The absence of arbitrage is the usual economic reason for such a rule, so it has not become irrelevant. What the file shows is narrower. Once a common linear pricing rule is in place, the sign of the state prices plays no part in Proposition I.
+
+By contrast, the result that equity has nonnegative value under limited liability does need nonnegative state prices. Appendix~\ref{sec:mmneeds} gives a counterexample with a negative state price.
+
+I also ran a small experiment. Three AI models of decreasing capability each received the same one sentence request: formalize Modigliani and Miller with corporate taxes in a one period model in Lean. Each ran once, with no files and no compiler. The two more capable models returned files that compile. The third used a lemma name that does not exist, and Lean rejected it at once.
+
+What matters is what the two compiled files assumed without saying so. Both assumed full loss offset. Taxes equal the tax rate times income net of interest in every state, so the government pays the firm when income falls short of interest. Neither file had limited liability. Equity was a residual that could be negative.
+
+The file that did not compile also divided by $1 + r$ with no restriction. Had it compiled, its main theorem would have held at $r = -1$, where it has no economic meaning.
+
+Where a file compiled, its proofs were correct. The assumptions entered through the definitions, and no one was told.
+
+\subsection{The static tradeoff theory}
+
+A firm chooses debt $D \in [0, \bar D]$ to maximize $V(D) = V_U + \tau D - c(D)$. Here $V_U$ is unlevered value, $\tau$ is the tax rate, and $c$ is the expected cost of financial distress. The usual presentation, as in \citet{brealey2023principles} and \citet{myers1984capital}, makes three claims together. An optimum exists. It is unique. It rises with the tax rate. Written separately in Lean, the three claims use different assumptions, as Table~\ref{tab:tradeoff} shows.
+
+\begin{table}[!htbp]
+\centering
+\caption{What Each Claim in the Static Tradeoff Model Uses}\label{tab:tradeoff}
+\small
+\begin{tabular}{L{4.6cm}L{9.8cm}}
+\toprule
+Result & What the proof uses \\
+\midrule
+An optimum exists & The feasible range is a closed and bounded interval that is not empty, and the cost is continuous on it \\ \addlinespace[0.3em]
+There is at most one optimum & The midpoint of two feasible debt levels is feasible, and the cost at the midpoint of two different debt levels is below the average of their costs \\ \addlinespace[0.3em]
+Optimal debt is weakly higher at a higher tax rate & The same feasible range and the same cost function apply at both tax rates. Nothing else about the cost is used \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The conditions in the table are sufficient. The table does not say that they are necessary. The second and third results are about optima that are assumed to exist, and neither asserts that one does.
+
+A table like this is a useful product of formalizing a model. It tells you which assumption to relax if you want to extend a result.
+
+The tax comparative static is the most instructive of the three. The usual derivation differentiates the first order condition and signs the result with the second order condition. That needs a smooth convex cost. The Lean proof needs none of it. The firm with the low tax rate weakly prefers its own optimum to the other firm's. So does the firm with the high tax rate. Adding the two inequalities cancels the cost terms and leaves the result. Here is the statement.
+
+\begin{leancode}
+\statementonly
+theorem optimal_increasing_in_tax (VU Dbar \tau\1 \tau\2 : \R) (c : \R \to \R)
+    (h\tau : \tau\1 < \tau\2) (D\1 D\2 : \R)
+    (h\1 : IsOptimalDebt (value VU \tau\1 c) Dbar D\1)
+    (h\2 : IsOptimalDebt (value VU \tau\2 c) Dbar D\2) :
+    D\1 \le D\2 := by
+\end{leancode}
+
+In words: if $\tau_1 < \tau_2$, and $D_1$ is optimal at $\tau_1$, and $D_2$ is optimal at $\tau_2$, then $D_1 \le D_2$. There is no hypothesis about the cost function at all.
+
+Now look at how the cost function enters. It is declared as \leanm{(c : \R{} \to{} \R)}, a function of debt alone, and the same \lean{c} appears in both optimality conditions. So the statement holds the distress cost fixed as the tax rate changes. That is an economic assumption, and the textbook does not state it.
+
+The assumption matters. In the formal sources of the textbook model, such as \citet{kraus1973state}, the cost term depends on the tax rate. In the closed form version of \citet{ai2021trade}, the effect of the tax rate on debt is then ambiguous. The Lean statement makes the assumption visible to anyone who looks at the first line.
+
+The tradeoff model also shows how a formalization can fail while every proof in it is correct. Appendix~\ref{app:auditex} presents three Lean files that each claim to prove that the optimum exists and is unique. All three compile, and no proof in them is at fault. They differ in what they establish. Working out how is the central exercise of this note.
+
+\subsection{Profitability and leverage}\label{sec:profitlev}
+
+The claim that the tradeoff theory predicts more leverage for more profitable firms is usually traced to \citet{myers1993still}. \citet{fama2002testing} state it with care and find the opposite sign in the data.
+
+Start with the static model. Hold the tax rate, the cost function and the debt limit fixed. Profit can then enter only through $V_U$, which is added to firm value at every debt level. Adding a constant to every alternative does not change which alternative is best. So the set of optimal debt levels does not depend on $V_U$, and Lean proves this directly.
+
+Two further steps separate that theorem from a prediction. A statement about profitability needs a mapping from profit to $V_U$, and to anything else in the model that profit affects. A statement about the debt that a firm is observed to have needs the optimum to be unique, or a rule for choosing among tied optima.
+
+The leverage ratio is a different object from the level of debt. If profitability raises only $V_U$, the set of optimal debt levels stays the same. At the same positive debt level, and with positive firm value to begin with, the ratio of debt to firm value falls. Under those conditions the static model gives the negative relation that is usually said to contradict it. \citet{frank2015profits} make the corresponding empirical point: profitability affects both the numerator and the denominator of the leverage ratio.
+
+With the feasible range of debt held fixed, profit can change the set of optimal debt levels only by changing the relative payoff to different debt choices. The tax rate and the incremental cost of debt are the two channels studied here, and the sign depends on how profit affects them. A borrowing limit that depends on profit would be another channel. Appendix~\ref{app:profit} works through the details.
+
+The model of \citet{leland1994corporate} has one state variable, the value of the firm's assets. It contains no book assets and no earnings. In my paper I add book assets, recorded at historical cost. In that extension a positive relation holds for book leverage on the date debt is issued, for asset value relative to book assets. After that date the coupon is fixed, and book leverage no longer responds to asset value.
+
+I gave four AI models a one sentence request: formalize in Lean the claim that in Leland (1994) more profitable firms have more book leverage. All four said, before writing any Lean, that the model contains neither book assets nor a measure of profitability, and that both need definitions. None asked me which definitions to use. Each chose its own, or declined to choose.
+
+The choices differed, and so did the verdicts. Two models concluded that the claim holds for book leverage. A third chose different definitions and set out to prove the opposite. The fourth chose no definitions. It returned a template whose hypothesis restated its conclusion, and said that it had done so.
+
+All four files compile. Two of them leave three proofs each as \lean{sorry}, which Lean reports with a warning and not with an error. Only one of the four finishes every proof and proves a statement that it does not assume.
+
+The lesson is about what Lean does and does not require. Attempting a formal statement made the missing objects visible to every model. But Lean accepted every set of definitions, good or bad, and the sign of the result depended on them. Supplying good definitions is economic judgment. It remains with you.
+
+%======================================================================
+\section{Examples from other parts of finance}\label{sec:other}
+%======================================================================
+
+The examples in this section are short. An AI formalized each of them in minutes, and all are in the file \texttt{TeachAI.lean}. Each makes the same point in a different setting: the formal statement shows exactly what a familiar result assumes.
+
+\subsection{Put call parity}\label{sec:parity}
+
+Section~\ref{sec:applied} set out the model and the definitions. Let $C$ and $Q$ be today's prices of the call and the put, and let $S_0$ be today's price of the stock's payoff at expiration. Put call parity \citep{stoll1969relationship} says that
+\[
+C - Q = S_0 - \frac{K}{1+r}.
+\]
+
+The proof has the same two steps as Modigliani and Miller. In every state, the call minus the put pays exactly the stock minus the strike. This is checked in two cases, $P(s) \le K$ and $P(s) \ge K$. Pricing is linear, so the prices obey the same identity. The present value of the strike comes from the hypothesis \lean{hr}, which says that a bond paying one in every state is worth $1/(1+r)$.
+
+\begin{leancode}
+\statementonly
+theorem put_call_parity [Fintype S] (q P : S \to \R) (K r : \R)
+    (hr : \sum s, q s = 1 / (1 + r)) :
+    price q (call P K) - price q (put P K) = price q P - K / (1 + r) := by
+\end{leancode}
+
+The bracket \lean{[Fintype S]} says that the set of states is finite. The expression \leanm{\sum{} s, q s} is the sum of the state prices over all states. 
+Four features of the statement are worth noticing.
+
+First, there is no hypothesis on the sign of the state prices. Parity uses only the common linear pricing rule, as Proposition I does.
+
+Second, the options are European. The payoffs are defined at a single date, so early exercise is not in the model. Nothing in the name of the theorem tells you this. The definitions do.
+
+Third, the hypothesis \lean{hr} is the only place where $r$ is tied to the model. At $r = -1$, Lean sets $1/(1+r)$ to zero. The hypothesis then says that the state prices sum to zero, and the theorem still compiles. A careful version adds the hypothesis $r > -1$.
+
+Fourth, \lean{price q P} is today's price of the stock's payoff at expiration. It equals today's stock price only if the stock pays no dividend before then. The model has a single date, so it is silent about dividends. That identification is yours to make.
+
+\subsection{Risk shifting}\label{sec:riskshift}
+
+Equity holders of a levered firm gain from taking on risk, at the expense of creditors \citep{jensen1976theory}. A minimal version has two states, with asset value $a + h$ in one and $a - h$ in the other, and debt with face value $D$. Each state has a state price of one half. That is the case of a zero interest rate and two states that are equally likely under the pricing measure. Equal physical probabilities would not be enough. The values of equity and debt are
+\[
+E(h) = \tfrac{1}{2}\bigl[\max\{a + h - D, 0\} + \max\{a - h - D, 0\}\bigr], \qquad
+B(h) = \tfrac{1}{2}\bigl[\min\{a + h, D\} + \min\{a - h, D\}\bigr].
+\]
+
+The first theorem says that a wider spread never lowers the value of equity. The reason is that the equity payoff is a call option on the assets, and a call payoff is convex. The Lean proof does not use that idea. It simply checks every case of the two maxima and lets \lean{linarith} handle each one.
+
+\begin{leancode}
+theorem equity_gains_from_risk (a D h\1 h\2 : \R) (h0 : 0 \le h\1) (h12 : h\1 \le h\2) :
+    equityValue a D h\1 \le equityValue a D h\2 := by
+  unfold equityValue
+  simp only [max_def]
+  split_ifs <;> linarith
+\end{leancode}
+
+A second theorem says that $B(h) + E(h) = a$ for every $h$. It is Modigliani and Miller again. A third combines the two: a wider spread never raises the value of debt, and the gain to equity is exactly the loss to debt. With assets of 100 and debt of 90, raising the spread from 0 to 20 raises equity from 10 to 15. Lean checks those numbers with \lean{norm_num}.
+
+The statement makes two things visible. The spread leaves the value of the assets at $a$. And the hypothesis $0 \le h_1$ matters. Apply the deletion test of Section~\ref{sec:stress} and the proof fails. A counterexample shows that the claim fails too. The numbers $h_1 = -30$ and $h_2 = 0$ satisfy $h_1 \le h_2$, but a spread of $-30$ is really a spread of 30, which is wider. With $a = 100$ and $D = 90$, as in the numerical case above, equity is worth 20 at $h = -30$ and 10 at $h = 0$. So the inequality fails, and the file checks these numbers.
+
+One thing is not in the statement and should be. If $a - h$ is negative, the formula gives the creditors a negative payment in the low state. For ordinary corporate debt you want $h \le a$. The theorems hold without that restriction, which is exactly why Lean did not ask for it.
+
+\subsection{Net present value and the internal rate of return}\label{sec:irr}
+
+Corporate finance textbooks teach a rule: accept a project when its internal rate of return exceeds the discount rate. They say that this gives the same decisions as accepting projects with positive net present value. They also warn that the rule can fail. A formal statement shows exactly when it holds.
+
+For a project that costs $I$ today and pays $C$ in one period, the theorem extends the first example of Section~\ref{sec:lean} to an ``if and only if'', which Lean writes as \leanm{\iff}. The proof multiplies through by $1 + r$, which is positive by the hypothesis \lean{hr}, and by $I$, which is positive by \lean{hI}.
+
+\begin{leancode}
+\statementonly
+theorem npv_pos_iff (I C r : \R) (hI : 0 < I) (hr : -1 < r) :
+    0 < npv2 I C r \iff r < C / I - 1 := by
+\end{leancode}
+
+Here \lean{npv2} is the same formula as \lean{npv} in the first example. Both hypotheses are needed. If $I < 0$, the project is a loan: cash is received today and repaid later. The inequality then reverses, and the file checks a numerical case.
+
+Notice what the theorem does not assume. The payoff $C$ can be any number. The cutoff $C/I - 1$ is an internal rate of return in the usual sense only when $C > 0$, so that the cutoff exceeds $-1$. When $C = 0$ the cutoff is $-1$, and the net present value is $-I$ at every admissible discount rate. The theorem is still true. Calling its cutoff a rate of return needs one more assumption than the algebra does.
+
+Now take a project with cash flows $-1$, $5$ and $-6$ at dates 0, 1 and 2. Its net present value is zero at $r = 1$ and at $r = 2$, so it has two internal rates of return. The net present value is negative at $r = 0$, positive at $r = 3/2$, and negative again at $r = 3$. Lean confirms all of this.
+
+\begin{leancode}
+example : npv3 1 = 0 \and npv3 2 = 0 := by unfold npv3; norm_num
+
+example : npv3 0 < 0 \and 0 < npv3 (3 / 2) \and npv3 3 < 0 := by
+  unfold npv3; norm_num
+\end{leancode}
+
+For this project the rule ``accept if the discount rate is below the internal rate of return'' has no meaning. This is the profitability claim in miniature. A verbal rule that is true in an important special case is stated as if it were true in general. Ask an AI to prove the general version and it will either fail or add a hypothesis, for example that the cash flows change sign only once. Either outcome tells you what the rule needs.
+
+\subsection{The Gordon growth formula}\label{sec:gordon}
+
+A stock pays a dividend $D$ next period. The dividend then grows at rate $g$ forever, and the discount rate is $r$. The Gordon growth formula, named after \citet{gordon1959dividends}, gives its value as
+\[
+\sum_{t=0}^{\infty} \frac{D(1+g)^t}{(1+r)^{t+1}} = \frac{D}{r-g}.
+\]
+
+The proof rewrites each term of the sum as $D/(1+r)$ times a power of $(1+g)/(1+r)$. The hypotheses $-1 < g < r$ ensure that this ratio lies between zero and one. The formula for a geometric series, which is in Mathlib, then applies. The rest is algebra.
+
+\begin{leancode}
+\statementonly
+theorem gordon (D r g : \R) (hg : -1 < g) (hgr : g < r) :
+    \sum' t : \N, D * (1 + g) ^ t / (1 + r) ^ (t + 1) = D / (r - g) := by
+\end{leancode}
+
+The symbol \leanm{\sum\textquotesingle{}} is an infinite sum, and \leanm{t : \N} says that $t$ runs over the natural numbers $0, 1, 2, \ldots$
+
+Every student knows that the formula needs $g < r$. The interesting question is what Lean does without it. Take a stock whose dividends grow at exactly the discount rate. Every term of the sum equals $D/(1+r)$. So the first $n$ dividends are worth $n$ times that amount.
+
+\begin{leancode}
+\statementonly
+theorem gordon_partial (D r : \R) (hr : -1 < r) (n : \N) :
+    \sum t \in Finset.range n, D * (1 + r) ^ t / (1 + r) ^ (t + 1)
+      = n * (D / (1 + r)) := by
+\end{leancode}
+
+Here \lean{Finset.range n} is the set of dates $0, 1, \ldots, n-1$. For a positive dividend the value of the first $n$ dividends grows without bound as $n$ grows. The infinite sum does not converge.
+
+Mathlib then gives the expression \leanm{\sum\textquotesingle{}} a conventional value of zero. This is the fifth row of Table~\ref{tab:junk}, and it too is a theorem.
+
+\begin{leancode}
+\statementonly
+theorem gordon_junk (D r : \R) (hD : D \ne 0) (hr : -1 < r) :
+    \sum' t : \N, D * (1 + r) ^ t / (1 + r) ^ (t + 1) = 0 := by
+\end{leancode}
+
+Set the two theorems side by side. The first $n$ dividends are worth as much as you like. All of the dividends together are assigned zero. Neither theorem is wrong. The second is a statement about a convention and not about a stock.
+
+This is a real hazard when an AI formalizes a valuation model. A statement such as ``firm value equals the sum of discounted cash flows'' compiles whether or not the sum converges. When it does not converge, every theorem about firm value is a theorem about the number zero.
+
+There are two remedies. One is to check, whenever \leanm{\sum\textquotesingle{}} appears, that the statement includes a hypothesis that guarantees convergence. In Mathlib the usual one is called \lean{Summable}.
+
+The better remedy is to state the conclusion differently. Mathlib writes \lean{HasSum f a} for the claim that the series with terms $f(t)$ converges and that its sum is $a$. Such a statement cannot hold by convention.
+
+\begin{leancode}
+\statementonly
+theorem gordon_hasSum (D r g : \R) (hg : -1 < g) (hgr : g < r) :
+    HasSum (fun t : \N => D * (1 + g) ^ t / (1 + r) ^ (t + 1)) (D / (r - g)) := by
+\end{leancode}
+
+\subsection{Instrumental variables}\label{sec:late}
+
+Formalization is not only for theory. Many empirical arguments rest on an identification result: under stated assumptions, a quantity that can be estimated equals an economic object. Such results are often pure algebra once the assumptions are written down, and algebra is where Lean is strongest.
+
+The leading example is the local average treatment effect of \citet{imbens1994identification}. A binary instrument $Z$ shifts a binary treatment. The population has three types. Always takers are treated whatever $Z$ is. Never takers are never treated. Compliers are treated only when $Z = 1$. Their population shares are $p_a$, $p_n$ and $p_c$.
+
+Let $y_a$ be the mean outcome of always takers and $y_n$ that of never takers. Let $y_1$ and $y_0$ be the mean outcomes of compliers with and without treatment. Then the mean outcomes and the treated shares in the two groups defined by the instrument are
+\begin{align*}
+E[Y \mid Z = 1] &= p_a y_a + p_n y_n + p_c y_1, & E[T \mid Z = 1] &= p_a + p_c, \\
+E[Y \mid Z = 0] &= p_a y_a + p_n y_n + p_c y_0, & E[T \mid Z = 0] &= p_a .
+\end{align*}
+
+An identification argument of this kind has two steps. In the first, assumptions about how the instrument is assigned, and about potential treatments and potential outcomes, justify writing the observed means as the two mixtures above. In the second, the mixtures are subtracted and the result is divided by the difference in treated shares.
+
+The Lean file formalizes the second step only. Its definitions take the output of the first step as given.
+
+The Wald ratio divides the difference in mean outcomes by the difference in treated shares. The theorem says that it equals $y_1 - y_0$, the difference in mean outcomes for compliers.
+
+The proof is one step of algebra. The terms for always takers and never takers are the same in both groups and cancel. What remains in the numerator is $p_c (y_1 - y_0)$. The denominator is $p_c$.
+
+\begin{leancode}
+\statementonly
+theorem wald_eq_late (hc : m.pc \ne 0) :
+    (meanY1 m - meanY0 m) / (meanD1 m - meanD0 m) = m.y1 - m.y0 := by
+\end{leancode}
+
+Here \lean{m} is a population, and \lean{m.pc} is its share of compliers. The four means are defined in the file by the formulas above.
+
+The only hypothesis is that the complier share is not zero. That is the relevance condition. Where are the other assumptions? They entered in the first step, so they stand behind the definitions.
+
+Independence of the instrument is what allows the same shares and the same mean outcomes to appear in both rows of the display. The definitions record that consequence of independence. They do not state independence itself, which is a stronger condition.
+
+Exclusion says that the instrument affects the outcome only through treatment. It is why $y_a$ and $y_n$ do not depend on $Z$. It is also why $y_1 - y_0$ may be called the effect of treatment on compliers. If the instrument had a direct effect on their outcomes, that difference would mix the two effects.
+
+Monotonicity is the assumption that there is no fourth type.
+
+So the file proves an algebraic identity. The identification lives in the first step, which the file does not contain. This is the pattern of the AI experiments in Section~\ref{sec:paper}, in a stronger form. There the key assumptions were built into the definitions. Here the definitions do not even state the assumptions. They state what follows from them. Someone who looks only at the theorem will see one hypothesis and conclude that the result needs little.
+
+A version of the deletion test makes this concrete. Add a fourth type, defiers, who are treated only when $Z = 0$. Let their share be $p_d$ and their mean outcomes with and without treatment be $z_1$ and $z_0$. Lean proves that the Wald ratio becomes
+\[
+\frac{p_c (y_1 - y_0) - p_d (z_1 - z_0)}{p_c - p_d}.
+\]
+Take 30 percent compliers with an effect of 1 and 20 percent defiers with an effect of 4. Both groups gain from treatment, and the Wald ratio is $-5$.
+
+One more detail is instructive. The first version of this theorem that the AI wrote included the hypothesis $p_c - p_d \ne 0$. Lean warned that the hypothesis was never used. The reason is the first row of Table~\ref{tab:junk}. When the two shares are equal, both sides divide by zero, and Lean sets both sides to zero. The theorem is true in that case and says nothing. This is step 4 of the audit in Section~\ref{sec:audit} at work: an unused hypothesis is a signal, and here it signals a convention and not an insight.
+
+%======================================================================
+\section{When it is worth the effort}\label{sec:when}
+%======================================================================
+
+Formalizing a model has a fixed cost. The definitions must be stated and audited, and that takes thought even when an AI does the typing. Once the definitions are in place, each further result about the same model is cheap. In my paper, the profitability results took little extra work because they reused verified pieces of Leland's model.
+
+Table~\ref{tab:when} summarizes my current view of where the effort pays.
+
+\begin{table}[!htbp]
+\centering
+\caption{When to Use Lean with an AI}\label{tab:when}
+\small
+\begin{tabular}{L{5.2cm}L{1.6cm}L{7.2cm}}
+\toprule
+Situation & Worth it? & Reason \\
+\midrule
+Propositions in your own theory paper, before submission & Yes & Errors are costly, and a list of the assumptions each result uses improves the paper \\ \addlinespace[0.3em]
+A verbal prediction that empirical work will test & Yes & Shows whether the prediction is a theorem of the model, and under which conditions \\ \addlinespace[0.3em]
+A proof that an author and a referee dispute & Yes & Settles the logic, so the discussion can turn to the economics \\ \addlinespace[0.3em]
+An identification result, or a property of an estimator such as a variance formula & Often & These are deductions from stated assumptions. Formalization shows which steps of the argument have been proved and which are taken as given, as in Section~\ref{sec:late} \\ \addlinespace[0.3em]
+Learning a model in a paper you are studying & Often & Writing the statements shows you what the model contains \\ \addlinespace[0.3em]
+An exact numerical claim, or a stated bound on an error & Often & Lean checks arithmetic exactly, as the numerical examples in Section~\ref{sec:other} show \\ \addlinespace[0.3em]
+A model solved numerically on a grid & Partly & A computed value function is not a proof. Lean can check the logic around it \\ \addlinespace[0.3em]
+Continuous time stochastic models & Partly & The general theorems of stochastic calculus are only beginning to appear in libraries \\ \addlinespace[0.3em]
+Whether your data and your setting satisfy the assumptions & No & That is an empirical judgment and not a deduction \\ \addlinespace[0.3em]
+Choice of model and interpretation & No & No proof assistant can say whether an assumption describes actual firms \\ \addlinespace[0.3em]
+A three line corollary of a known theorem & No & The check costs more than it returns \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two rows deserve more comment.
+
+The second row is the one that finance students most often overlook. An empirical paper usually tests a prediction stated in words, often attributed to a famous model. Before you build a test, ask an AI to state the prediction in Lean and prove it from the model. If it cannot, find out why. In the profitability case, that question would have saved a great deal of misdirected effort.
+
+The rows marked ``No'' are equally important. Lean checks deduction. It can prove that a procedure has a property under stated assumptions. It cannot establish that your data and your setting support applying the procedure. Nor can it tell you whether your model is the right one, or whether a result matters. Economic judgment chooses the model. Lean checks that the conclusion follows from the stated assumptions. A concrete model that satisfies all the assumptions shows that the theorem applies somewhere.
+
+\subsection{What the library covers}
+
+As of late 2026, Mathlib covers the mathematics of most static corporate finance theory: real analysis, optimization on compact sets, convexity, fixed point results, and linear algebra. It also contains measure theoretic probability, conditional expectation, and martingales in discrete time.
+
+Continuous time finance is less complete. Mathlib now defines Brownian motion and proves some of its basic properties. It does not contain It\^o's formula. A recent development built on Mathlib constructs the It\^o integral on a bounded time interval and proves It\^o's formula for smooth functions with bounded derivatives \citep{coelho2026ito}. For Leland's model, I verified everything specific to the model and stated exactly which two general theorems of stochastic calculus were taken as given.
+
+Several libraries of economics and of mathematical finance have appeared, some of them written largely by AI models. Treat these as raw material to audit and not as settled references. Everything in Section~\ref{sec:audit} applies to them.
+
+%======================================================================
+\section{Exercises}\label{sec:exercises}
+%======================================================================
+
+Each exercise asks you to work with an AI and Lean. Use the procedure of Section~\ref{sec:procedure}, and keep a record of every place where the AI changed or added an assumption. Solutions are in Appendix~\ref{app:solmain}\@. The appendix contains further exercises of a different kind, in which the Lean is given and your task is to say what it establishes.
+
+\begin{enumerate}
+\item \textbf{Debt overhang.} \citet{myers1977determinants} shows that a levered firm may pass up a project with positive net present value. Existing assets pay 20 in one state and 100 in the other, and each state has a state price of one half. Debt has face value 80. A new project costs 10, paid by the equity holders, and pays 15 in both states. Have the AI define equity value with and without the project and prove that the gain to equity is less than 10. Then ask it to state and prove a general version. Which hypotheses does it add, and are they the right ones?
+
+\item \textbf{Difference in differences.} There are two groups and two periods. Have the AI prove that the difference in differences equals the average effect of treatment on the treated under parallel trends. Then find where parallel trends appears in the file. Is it a hypothesis, or is it built into a definition? Rewrite the file so that it is the other.
+
+\item \textbf{Auditing a valuation.} Ask an AI to formalize, with no further guidance, the statement that a firm's value is the present value of its expected free cash flows. Audit the result. Does it contain an infinite sum? Is convergence assumed? What value does the file give a firm whose cash flows grow faster than the discount rate? Then ask an economic question. Under which probabilities is the expectation taken, and what justifies the discount rate?
+
+\item \textbf{The tax comparative static when cost depends on the tax rate.} Change the static tradeoff model so that the distress cost $c(\tau, D)$ depends on the tax rate. Ask the AI to prove that optimal debt rises with $\tau$. It should fail. Find a condition under which the result holds, and a numerical counterexample when the condition fails.
+
+\item \textbf{Your own paper.} Take one proposition from a theory paper that you are studying in another course. Formalize it with an AI. Write one page on what the formal statement shows that the paper does not say.
+\end{enumerate}
+
+%======================================================================
+\section{Where to go next}\label{sec:next}
+%======================================================================
+
+You do not need to become an expert Lean programmer to work this way. You do need to understand a Lean statement and to recognize when a definition is wrong. If you want to go further and write proofs yourself, three free resources are standard.
+
+\href{https://hrmacbeth.github.io/math2001/}{The Mechanics of Proof} by Heather Macbeth is the gentlest. It teaches proof writing and Lean together, starting from inequalities.
+
+\href{https://leanprover-community.github.io/mathematics_in_lean/}{Mathematics in Lean} by Jeremy Avigad and Patrick Massot is the standard introduction for people who already know the mathematics. Its chapters on real numbers, sets and functions, and topology are the relevant ones for finance theory.
+
+The \href{https://adam.math.hhu.de/}{Lean Game Server} hosts the Natural Number Game, which teaches the first dozen tactics as a puzzle. It takes an evening.
+
+The community answers questions on the \href{https://leanprover.zulipchat.com}{Lean Zulip chat}, which has a channel for new users.
+
+\begin{thebibliography}{99}
+
+\bibitem[Ai et~al.(2021)]{ai2021trade}
+Ai, Hengjie, Murray Z. Frank, and Ali Sanati (2021). The trade-off theory of corporate capital structure. In \emph{Oxford Research Encyclopedia of Economics and Finance}. Oxford: Oxford University Press.
+
+\bibitem[Brealey et~al.(2023)]{brealey2023principles}
+Brealey, Richard A., Stewart C. Myers, Franklin Allen, and Alex Edmans (2023). \emph{Principles of Corporate Finance}, 14th edition. New York: McGraw Hill.
+
+\bibitem[Coelho(2026)]{coelho2026ito}
+Coelho, Raphael (2026). A machine-checked It\^o calculus for Brownian motion. arXiv preprint arXiv:2606.15089.
+
+\bibitem[Fama and French(2002)]{fama2002testing}
+Fama, Eugene F., and Kenneth R. French (2002). Testing trade-off and pecking order predictions about dividends and debt. \emph{Review of Financial Studies} 15(1), 1 to 33.
+
+\bibitem[Frank(2026)]{frank2026verifiable}
+Frank, Murray Z. (2026). Verifiably correct corporate capital structure: Learning from Lean. Working paper, University of Minnesota. \url{https://github.com/mzfrank/lean-capital-structure}.
+
+\bibitem[Frank and Goyal(2015)]{frank2015profits}
+Frank, Murray Z., and Vidhan K. Goyal (2015). The profits-leverage puzzle revisited. \emph{Review of Finance} 19(4), 1415 to 1453.
+
+\bibitem[Gordon(1959)]{gordon1959dividends}
+Gordon, Myron J. (1959). Dividends, earnings, and stock prices. \emph{Review of Economics and Statistics} 41(2), 99 to 105.
+
+\bibitem[Hubert et~al.(2025)]{hubert2025olympiad}
+Hubert, Thomas, Rishi Mehta, Laurent Sartran, and others (2025). Olympiad-level formal mathematical reasoning with reinforcement learning. \emph{Nature}.
+
+\bibitem[Imbens and Angrist(1994)]{imbens1994identification}
+Imbens, Guido W., and Joshua D. Angrist (1994). Identification and estimation of local average treatment effects. \emph{Econometrica} 62(2), 467 to 475.
+
+\bibitem[Jensen and Meckling(1976)]{jensen1976theory}
+Jensen, Michael C., and William H. Meckling (1976). Theory of the firm: Managerial behavior, agency costs and ownership structure. \emph{Journal of Financial Economics} 3(4), 305 to 360.
+
+\bibitem[Kraus and Litzenberger(1973)]{kraus1973state}
+Kraus, Alan, and Robert H. Litzenberger (1973). A state-preference model of optimal financial leverage. \emph{Journal of Finance} 28(4), 911 to 922.
+
+\bibitem[Leland(1994)]{leland1994corporate}
+Leland, Hayne E. (1994). Corporate debt value, bond covenants, and optimal capital structure. \emph{Journal of Finance} 49(4), 1213 to 1252.
+
+\bibitem[The mathlib Community(2020)]{mathlib2020lean}
+The mathlib Community (2020). The Lean mathematical library. In \emph{Proceedings of the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs}, 367 to 381.
+
+\bibitem[Modigliani and Miller(1958)]{modigliani1958cost}
+Modigliani, Franco, and Merton H. Miller (1958). The cost of capital, corporation finance and the theory of investment. \emph{American Economic Review} 48(3), 261 to 297.
+
+\bibitem[Myers(1977)]{myers1977determinants}
+Myers, Stewart C. (1977). Determinants of corporate borrowing. \emph{Journal of Financial Economics} 5(2), 147 to 175.
+
+\bibitem[Myers(1984)]{myers1984capital}
+Myers, Stewart C. (1984). The capital structure puzzle. \emph{Journal of Finance} 39(3), 575 to 592.
+
+\bibitem[Myers(1993)]{myers1993still}
+Myers, Stewart C. (1993). Still searching for optimal capital structure. \emph{Journal of Applied Corporate Finance} 6(1), 4 to 14.
+
+\bibitem[Ross(1988)]{ross1988comment}
+Ross, Stephen A. (1988). Comment on the Modigliani-Miller propositions. \emph{Journal of Economic Perspectives} 2(4), 127 to 133.
+
+\bibitem[Stoll(1969)]{stoll1969relationship}
+Stoll, Hans R. (1969). The relationship between put and call option prices. \emph{Journal of Finance} 24(5), 801 to 824.
+
+\bibitem[Tao(2023)]{tao2023pfr}
+Tao, Terence (2023). Formalizing the proof of PFR in Lean4 using Blueprint: A short tour. Blog post, November 18. \url{https://terrytao.wordpress.com/2023/11/18/formalizing-the-proof-of-pfr-in-lean4-using-blueprint-a-short-tour/}.
+
+\end{thebibliography}
+
+\newpage
+\appendix
+
+\begin{center}
+{\Large\bfseries Appendix: A Self Study Course in Understanding Lean}
+\end{center}
+
+This appendix assumes no background in Lean. You will not learn to write Lean proofs. You will learn to do three things. The first is to look at a Lean theorem and say in ordinary language what it claims. The second is to decide whether that claim matches the proposition you had in mind. The third is to know what the word ``verified'' does and does not guarantee.
+
+The examples are Modigliani and Miller Proposition I and the static tradeoff theory. You know both results already. That is deliberate. When the finance is familiar, you can concentrate on how it is expressed.
+
+Work at a computer, with the files open in the browser editor described in Section~\ref{sec:setup}\@.
+
+%======================================================================
+\section{Understanding a Lean statement}\label{app:reading}
+%======================================================================
+
+\subsection{The shape of a theorem}
+
+Every theorem has the same shape.
+
+\begin{plaincode}
+theorem name (objects) (hypotheses) : conclusion := by
+  proof
+\end{plaincode}
+
+Here is a small example, with its proof.
+
+\begin{leancode}
+theorem statement_one (a b : \R) (h : a \le b) : a \le (a + b) / 2 := by
+  linarith
+\end{leancode}
+
+Take it piece by piece. The word \lean{theorem} announces a claim, and \lean{statement_one} is its name. The first bracket, \leanm{(a b : \R)}, says that $a$ and $b$ are real numbers. The second bracket, \leanm{(h : a \le{} b)}, is a hypothesis. It says that $a \le b$, and it gives that assumption the name \lean{h} so that the proof can refer to it. After the colon comes the conclusion, $a \le (a+b)/2$. Everything after \lean{:= by} is the proof.
+
+In words: if $a \le b$, then $a$ is at most the average of $a$ and $b$.
+
+Recall the rule from Section~\ref{sec:lean}\@. Find the first colon that is not inside a bracket. Everything before it is given. What stands between it and \lean{:=} is claimed. The proof comes after \lean{:=}, and you may ignore it at first.
+
+\subsection{Notation you will meet}
+
+Table~\ref{tab:symbols} lists the notation used in this note. The last column shows what to type in the editor to produce the symbol, in case you want to edit a file.
+
+\begin{table}[!htbp]
+\centering
+\caption{Lean Notation Used in This Note}\label{tab:symbols}
+\small
+\begin{tabular}{lll}
+\toprule
+Lean & Meaning & Typed as \\
+\midrule
+\leanm{\R}, \leanm{\N} & the real numbers, the natural numbers & \texttt{\textbackslash R}, \texttt{\textbackslash N} \\
+\leanm{x : \R} & $x$ is a real number & \\
+\leanm{c : \R{} \to{} \R} & $c$ is a function from reals to reals & \texttt{\textbackslash to} \\
+\lean{c D} & the function $c$ applied to $D$, that is $c(D)$ & \\
+\lean{fun s => X s - D} & the function sending $s$ to $X(s) - D$ & \\
+\leanm{\forall{} x, P x} & for all $x$, $P(x)$ holds & \texttt{\textbackslash forall} \\
+\leanm{\exists{} x, P x} & there exists $x$ such that $P(x)$ holds & \texttt{\textbackslash exists} \\
+\leanm{\exists! x, P x} & there exists exactly one such $x$ & \\
+\leanm{P \to{} Q} & if $P$ then $Q$ & \texttt{\textbackslash to} \\
+\leanm{P \and{} Q} & $P$ and $Q$ & \texttt{\textbackslash and} \\
+\leanm{P \iff{} Q} & $P$ if and only if $Q$ & \texttt{\textbackslash iff} \\
+\leanm{\not{} P} & not $P$ & \texttt{\textbackslash not} \\
+\leanm{a \le{} b}, \leanm{a \ne{} b} & $a \le b$, $a \ne b$ & \texttt{\textbackslash le}, \texttt{\textbackslash ne} \\
+\leanm{\sum{} s, q s * Y s} & the sum over all $s$ of $q(s)\,Y(s)$ & \texttt{\textbackslash sum} \\
+\leanm{\sum\textquotesingle{} t, f t} & the infinite sum of $f(t)$ over all $t$ & \\
+\lean{min a b}, \lean{max a b} & the smaller and the larger of $a$ and $b$ & \\
+\leanm{D\1} & a variable named $D_1$ & \texttt{D\textbackslash 1} \\
+\lean{[Fintype S]} & the set $S$ is finite & \\
+\lean{m.pc} & the component named \texttt{pc} of the object $m$ & \\
+\lean{def} & introduces a definition & \\
+\lean{example} & a theorem with no name & \\
+\lean{Prop} & the type of statements that can be true or false & \\
+\leanm{-{}- text} & a comment, ignored by Lean & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Three habits of the language deserve a remark.
+
+Function application uses a space. Where you would write $c(D)$, Lean writes \lean{c D}. Where you would write $V(D')$, Lean writes \leanm{V D\textquotesingle{}}. Brackets appear only for grouping, as in \lean{c ((x + y) / 2)}.
+
+The arrow has two uses. In \leanm{c : \R{} \to{} \R} it describes a function. In \leanm{0 < r \to{} 0 < 1 + r} it means ``implies''. Lean treats these as the same idea, but you can keep them apart.
+
+A chain of arrows is a list of hypotheses. The expression \leanm{\forall{} D\textquotesingle{}, 0 \le{} D\textquotesingle{} \to{} D\textquotesingle{} \le{} Dbar \to{} V D\textquotesingle{} \le{} V D} says: for every $D'$, if $0 \le D'$ and $D' \le \bar D$, then $V(D') \le V(D)$. Each arrow adds one condition, and the final item is the conclusion.
+
+\subsection{Five statements to translate}\label{sec:warmup}
+
+Open \texttt{Warmup.lean}. For each statement below, write one sentence of ordinary mathematics or finance that says the same thing. Do this before looking at the answers in Section~\ref{sec:warmupanswers}\@. The proofs are omitted here because you do not need them.
+
+Statement 1 is the example above.
+
+Statement 2. Here $S$ is a stock price at maturity and $K$ is a strike price.
+
+\begin{leancode}
+\statementonly
+theorem statement_two (S K : \R) : max (S - K) 0 - max (K - S) 0 = S - K := by
+\end{leancode}
+
+Statement 3. Here $I$ is an outlay today, $CF$ is a cash flow next period, and $r$ is a discount rate.
+
+\begin{leancode}
+\statementonly
+theorem statement_three (I CF r : \R) (hr : 0 < r) :
+    0 < CF / (1 + r) - I \iff I * (1 + r) < CF := by
+\end{leancode}
+
+Statement 4. Pay attention to the order of ``for all'' and ``there exists''.
+
+\begin{leancode}
+\statementonly
+theorem statement_four :
+    \forall r : \R, 0 < r \to \exists d : \R, 0 < d \and d < 1 \and d * (1 + r) = 1 := by
+\end{leancode}
+
+Statement 5. Lean accepts this theorem. Should you be impressed?
+
+\begin{leancode}
+\statementonly
+theorem statement_five (x : \R) (h\1 : x < 0) (h\2 : 0 < x) : x = 42 := by
+\end{leancode}
+
+\subsection{Answers}\label{sec:warmupanswers}
+
+Statement 2 says that the payoff of a call minus the payoff of a put with the same strike equals $S - K$. This is put call parity at maturity. Section~\ref{sec:other} extends it to prices.
+
+Statement 3 says that when the discount rate is positive, net present value is positive exactly when the cash flow exceeds the outlay grown at the discount rate. Notice that nothing says the outlay is positive. Compare the theorem in Section~\ref{sec:irr}, which needs $I > 0$ because it divides by $I$.
+
+Statement 4 says that for every positive interest rate $r$ there is a discount factor $d$ strictly between zero and one with $d(1+r) = 1$. The order matters. The discount factor is chosen after $r$ and may depend on it. If the order were reversed, the statement would claim that a single $d$ works for every $r$. That is false.
+
+Statement 4 also tests the rule about colons. The first colon outside a bracket comes straight after the name. So nothing is given, and the whole expression after that colon is the claim. The later colons, as in \leanm{r : \R}, belong to the claim.
+
+Statement 5 says that if $x$ is both negative and positive, then $x = 42$. The theorem is true and useless. No number satisfies both hypotheses, so the theorem applies to nothing. Such a theorem is called vacuous. From contradictory hypotheses, every conclusion follows.
+
+Statement 5 is the most important of the five. In a short statement the contradiction is obvious. In a model with eight hypotheses it may not be. A proof found by an AI model may rest on a contradiction among the hypotheses without anyone noticing. Appendix~\ref{app:auditex} contains a realistic case.
+
+%======================================================================
+\section{A minimal look at proofs}\label{app:proofs}
+%======================================================================
+
+You are not asked to write proofs. It still helps to know what the text after \lean{:= by} is doing, so that it is not a wall of symbols.
+
+A proof is a sequence of commands called tactics. At each point Lean keeps track of a goal, which is the claim still to be proved, and a context, which is the list of facts available. Each tactic transforms the goal into something simpler. The proof is finished when no goal remains.
+
+Table~\ref{tab:tactics} lists the tactics that appear in the files.
+
+\begin{table}[!htbp]
+\centering
+\caption{Tactics That Appear in the Files}\label{tab:tactics}
+\small
+\begin{tabular}{ll}
+\toprule
+Tactic & What it does \\
+\midrule
+\lean{intro x} & Starts a ``for all'' or ``if'' proof by naming the object or assumption \\
+\lean{unfold f} & Replaces the name \lean{f} by its definition \\
+\lean{rw [h]} & Rewrites the goal using the equation \lean{h} \\
+\lean{have h : P := ...} & Proves an intermediate fact \lean{P} and names it \lean{h} \\
+\leanm{obtain \<a, b\> := h} & Splits a compound hypothesis into its parts \\
+\lean{rcases ... with h | h} & Splits the argument into cases \\
+\lean{split_ifs} & Splits into cases according to each ``if'' in the goal \\
+\lean{constructor} & Splits an ``and'' or an ``if and only if'' into two goals \\
+\lean{by_contra h} & Begins a proof by contradiction \\
+\lean{exact t} & Finishes the goal by supplying exactly what is asked \\
+\lean{apply t} & Reduces the goal using the theorem \lean{t} \\
+\leanm{refine \<a, ?\_\>} & Supplies part of the answer and leaves the rest as a new goal \\
+\lean{ring} & Proves algebraic identities \\
+\lean{field_simp} & Clears denominators \\
+\lean{norm_num} & Evaluates numerical expressions \\
+\lean{linarith} & Proves goals that follow from the hypotheses by linear arithmetic \\
+\lean{nlinarith} & Like \lean{linarith}, but can also multiply hypotheses together \\
+\lean{simp} & Simplifies using a large stock of standard facts \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Two of these need a warning. The tactics \lean{linarith} and \lean{nlinarith} search for a contradiction between the hypotheses and the negation of the goal. If the hypotheses already contradict each other in a way that arithmetic of this kind can detect, the search succeeds whatever the goal is. A one line proof by \lean{linarith} therefore tells you nothing about whether the hypotheses are sensible.
+
+There is one word you must be able to recognize. The tactic \lean{sorry} tells Lean to accept the current goal without proof. Lean issues a warning, but the file still compiles. A theorem whose proof contains \lean{sorry} has not been proved. Section~\ref{sec:lean} shows how to test for it.
+
+%======================================================================
+\section{Modigliani and Miller Proposition I}\label{app:mm}
+%======================================================================
+
+\subsection{The model on paper}
+
+There is one period and a finite set $S$ of states. The firm produces cash flow $X(s)$ in state $s$. It has issued debt with face value $D$. Debt receives $\min\{X(s), D\}$. Equity receives $\max\{X(s) - D, 0\}$.
+
+Payoffs are valued with state prices $q(s)$. The price of a payoff $Y$ is
+\[
+P(Y) = \sum_{s \in S} q(s)\, Y(s).
+\]
+Proposition I says that the value of debt plus the value of equity equals the value of the cash flow, for every face value $D$.
+
+\subsection{The definitions in Lean}
+
+Open \texttt{MM.lean}. After the import line and an opening comment, the file sets up the state space and the two payoffs.
+
+\begin{leancode}
+variable \{S : Type\}
+
+/-- Debt receives the face value `D`, or the whole cash flow if that is smaller. -/
+def debtPayoff (X : S \to \R) (D : \R) : S \to \R := fun s => min (X s) D
+
+/-- Equity receives what is left after debt is paid, and never less than zero. -/
+def equityPayoff (X : S \to \R) (D : \R) : S \to \R := fun s => max (X s - D) 0
+\end{leancode}
+
+The line \lean{variable {S : Type}} says that $S$ is some set, to be used in everything that follows. The cash flow \leanm{X : S \to{} \R} is a function from states to real numbers.
+
+The definition of \lean{debtPayoff} takes a cash flow $X$ and a face value $D$ and returns a function from states to reals. That function sends $s$ to $\min\{X(s), D\}$. The definition of \lean{equityPayoff} is parallel. Text between \leanm{/-{}-} and \lean{-/} is a comment for the human reader.
+
+Next comes pricing.
+
+\begin{leancode}
+variable [Fintype S]
+
+/-- The price today of a payoff `Y`, given state prices `q`. -/
+def price (q Y : S \to \R) : \R := \sum s, q s * Y s
+\end{leancode}
+
+The line \lean{variable [Fintype S]} adds the assumption that $S$ is finite. Without it the sum would not be defined. The definition of \lean{price} is the formula for $P(Y)$ above.
+
+Before going on, compare these three definitions with the model on paper. They agree. This comparison is the audit. Everything proved later is about these objects and no others.
+
+\subsection{The theorem}
+
+The proof has two steps. First, state by state, the debt payoff and the equity payoff add up to the cash flow. There are two cases. If $X(s) \le D$, debt receives $X(s)$ and equity receives zero. If $X(s) \ge D$, debt receives $D$ and equity receives $X(s) - D$. Second, pricing is a sum, so the price of a sum of payoffs is the sum of the prices.
+
+\begin{leancode}
+/-- State by state, the two claims add up to the cash flow. -/
+theorem payoffs_add (X : S \to \R) (D : \R) (s : S) :
+    debtPayoff X D s + equityPayoff X D s = X s := by
+  unfold debtPayoff equityPayoff
+  rcases le_total (X s) D with h | h
+  \. rw [min_eq_left h, max_eq_right (by linarith)]; ring
+  \. rw [min_eq_right h, max_eq_left (by linarith)]; ring
+
+/-- **Modigliani-Miller Proposition I.** -/
+theorem mm_prop_one (q X : S \to \R) (D : \R) :
+    price q (debtPayoff X D) + price q (equityPayoff X D) = price q X := by
+  unfold price
+  rw [\l Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro s _
+  rw [\l mul_add, payoffs_add]
+\end{leancode}
+
+In \lean{payoffs_add}, the line beginning \lean{rcases} splits into the two cases. Each of the two lines beginning with a raised dot handles one case.
+
+In \lean{mm_prop_one}, the statement is exactly Proposition I. It is given state prices $q$, a cash flow $X$, and a face value $D$. It claims that the price of debt plus the price of equity equals the price of $X$. The proof combines the two sums into one and then applies \lean{payoffs_add} inside the sum.
+
+\subsection{Which assumptions did the proof use?}
+
+Look again at the statement of \lean{mm_prop_one}. It has no hypotheses at all. Nothing says that state prices are positive. Nothing says that cash flow is positive. Nothing says that $D$ is positive.
+
+Many students expect the absence of arbitrage to be what delivers Proposition I. To see what the proof uses, the file adds the assumption that all state prices are strictly positive.
+
+\begin{leancode}
+theorem mm_prop_one_with_no_arbitrage (q X : S \to \R) (D : \R) (hq : \forall s, 0 < q s) :
+    price q (debtPayoff X D) + price q (equityPayoff X D) = price q X := by
+  exact mm_prop_one q X D
+\end{leancode}
+
+Lean accepts this and then issues a yellow warning on \lean{hq}. The warning says that the hypothesis is not used.
+
+Be careful about what this shows. The file takes as given that every claim is priced by one linear rule. The absence of arbitrage is the usual economic reason for such a rule. The lesson is narrower. Once a common linear pricing rule is in place, the sign of the state prices plays no part in value additivity. Lean reports which hypotheses a proof used, and that report is often informative.
+
+\subsection{A result that does need the sign of state prices}\label{sec:mmneeds}
+
+Limited liability implies that equity is worth at least zero. The logic is that each term of the pricing sum is a nonnegative state price times a nonnegative payoff.
+
+\begin{leancode}
+theorem equity_value_nonneg (q X : S \to \R) (D : \R) (hq : \forall s, 0 \le q s) :
+    0 \le price q (equityPayoff X D) := by
+  unfold price
+  apply Finset.sum_nonneg
+  intro s _
+  exact mul_nonneg (hq s) (le_max_right _ _)
+\end{leancode}
+
+This time the hypothesis is used. Try the deletion test. In the browser, delete \leanm{(hq : \forall{} s, 0 \le{} q s)} from the statement. A red error appears in the last line of the proof, because \lean{hq} no longer exists. Restore it and the error disappears.
+
+As in Section~\ref{sec:predict}, the broken proof shows only that this proof used the hypothesis. To show that the result needs it, the file gives a counterexample.
+
+\begin{leancode}
+example : price (fun _ : Unit => (-1 : \R)) (equityPayoff (fun _ => 2) 1) = -1 := by
+  norm_num [price, equityPayoff]
+\end{leancode}
+
+There is one state, which Lean calls \lean{Unit}. Its state price is $-1$. The cash flow is 2 and the face value is 1, so equity pays 1. The price of equity is $-1$. With a negative state price, limited liability does not make equity worth at least zero.
+
+\subsection{Is this also Modigliani and Miller?}
+
+The file ends with one more theorem.
+
+\begin{leancode}
+theorem value_additivity_without_limited_liability (q X : S \to \R) (D : \R) :
+    price q (fun _ => D) + price q (fun s => X s - D) = price q X := by
+  unfold price
+  rw [\l Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro s _
+  ring
+\end{leancode}
+
+Here debt receives $D$ in every state. The expression \lean{fun _ => D} is the constant function. Equity receives $X(s) - D$, which is negative whenever cash flow is below the face value. The theorem compiles.
+
+Is it Proposition I? The algebra is the same and the conclusion looks the same. The objects are different. This debt never defaults, and this equity has unlimited liability. Someone who looked only at the conclusion would not notice. The change is visible only in the payoffs.
+
+Imagine that this theorem had been given the name \lean{mm_prop_one} and a comment announcing Modigliani and Miller. Names and comments are not checked by Lean. Only the definitions and the statement count.
+
+\subsection{Exercise: Modigliani and Miller with taxes}\label{app:homework}
+
+The file \texttt{HomeworkMMTaxes.lean} was constructed for this exercise, in the manner of a file an AI model might produce when asked to formalize Modigliani and Miller with corporate taxes in a one period model. The file compiles.
+
+In the file, \lean{X s} is pretax cash flow in state $s$, \lean{B} is the amount borrowed, \lean{r} is the interest rate on the debt, \leanm{\tau} is the corporate tax rate, and \lean{q s} is the state price.
+
+\begin{leancode}
+\statementonly
+/-- Value of the firm with no debt: all cash flow is taxed. -/
+def unleveredValue (q X : S \to \R) (\tau : \R) : \R :=
+  price q (fun s => (1 - \tau) * X s)
+
+/-- Value of the firm with debt: interest `r * B` is deducted before tax. -/
+def leveredValue (q X : S \to \R) (\tau r B : \R) : \R :=
+  price q (fun s => X s - \tau * (X s - r * B))
+
+theorem mm_with_taxes (q X : S \to \R) (\tau r B : \R)
+    (hrf : \sum s, q s = 1 / (1 + r)) :
+    leveredValue q X \tau r B = unleveredValue q X \tau + \tau * r * B / (1 + r) := by
+\end{leancode}
+
+Write half a page that answers four questions.
+
+\begin{enumerate}
+\item State in ordinary language exactly what \lean{mm_with_taxes} says.
+\item List every assumption built into the definitions and the hypothesis.
+\item Compare with the textbook statement that the value of the levered firm equals the value of the unlevered firm plus the tax rate times debt. What matches? What differs? What is missing?
+\item Is there an economically unreasonable case that the theorem covers?
+\end{enumerate}
+
+Do this before you look at the solution in Appendix~\ref{app:solhomework}\@.
+
+%======================================================================
+\section{The tradeoff theory}\label{app:tradeoff}
+%======================================================================
+
+\subsection{The model on paper}
+
+A firm chooses debt $D$ in the interval $[0, \bar D]$. Firm value is
+\[
+V(D) = V_U + \tau D - c(D),
+\]
+where $V_U$ is the unlevered value, $\tau$ is the tax rate, and $c(D)$ is the expected cost of financial distress.
+
+The textbook makes three claims. An optimal debt level exists. It is unique. It is higher when the tax rate is higher. Informal treatments present these together, with a picture of a hump shaped value function. Written in Lean, they separate, and each turns out to need different assumptions.
+
+\subsection{The definitions in Lean}
+
+Open \texttt{Tradeoff.lean}.
+
+\begin{leancode}
+/-- Firm value as a function of debt. -/
+def value (VU \tau : \R) (c : \R \to \R) (D : \R) : \R := VU + \tau * D - c D
+
+/-- `D` is an optimal debt level for the value function `V` when `D` is
+feasible and no feasible debt level gives higher value. -/
+def IsOptimalDebt (V : \R \to \R) (Dbar D : \R) : Prop :=
+  0 \le D \and D \le Dbar \and \forall D', 0 \le D' \to D' \le Dbar \to V D' \le V D
+
+/-- The distress cost is strictly convex on the feasible range: the cost at
+the midpoint of two different debt levels is below the average of their costs. -/
+def StrictlyConvexCost (c : \R \to \R) (Dbar : \R) : Prop :=
+  \forall x y, 0 \le x \to x \le Dbar \to 0 \le y \to y \le Dbar \to x \ne y \to
+    c ((x + y) / 2) < (c x + c y) / 2
+\end{leancode}
+
+The definition of \lean{value} is the formula for $V(D)$.
+
+The definition of \lean{IsOptimalDebt} is the important one. Its type is \lean{Prop}, so it is a statement that may be true or false of a given $D$. It has three parts joined by ``and''. The first two say that $D$ is feasible: $0 \le D$ and $D \le \bar D$. The third says that every feasible $D'$ gives value no higher than $D$ does.
+
+The definition of \lean{StrictlyConvexCost} says that for any two different feasible debt levels, the cost at their midpoint is strictly below the average of their costs. This is weaker than the usual definition of strict convexity, which considers all weighted averages. It is all that the uniqueness proof needs.
+
+\subsection{Claim 1: an optimum exists}
+
+The logic is the extreme value theorem. A continuous function on a closed bounded interval attains a maximum. The value function is continuous on the feasible set $[0, \bar D]$ when the cost function is, and that set is closed and bounded.
+
+\begin{leancode}
+theorem exists_optimal (VU \tau Dbar : \R) (c : \R \to \R)
+    (hD : 0 \le Dbar) (hc : ContinuousOn c (Set.Icc 0 Dbar)) :
+    \exists D, IsOptimalDebt (value VU \tau c) Dbar D := by
+  have hcont : ContinuousOn (value VU \tau c) (Set.Icc 0 Dbar) := by
+    unfold value
+    exact (continuous_const.add
+      (continuous_const.mul continuous_id)).continuousOn.sub hc
+  obtain \<D, hDmem, hmax\> :=
+    isCompact_Icc.exists_isMaxOn (Set.nonempty_Icc.mpr hD) hcont
+  exact \<D, hDmem.1, hDmem.2, fun D' h0 h1 => isMaxOn_iff.mp hmax D' \<h0, h1\>\>
+\end{leancode}
+
+The statement has two hypotheses. The debt limit is nonnegative, so the feasible set is not empty. The cost function is continuous on the feasible set. Here \lean{Set.Icc 0 Dbar} is Mathlib's name for the closed interval $[0, \bar D]$, and \lean{ContinuousOn c} of that set says that $c$ is continuous there. The conclusion is that some $D$ is optimal. In the proof, \lean{isCompact_Icc} is the fact that a closed interval is compact.
+
+Notice what is absent. Convexity is not assumed. Notice also what is present and usually skipped in class. The upper limit $\bar D$ makes the feasible set compact, and this proof uses that. A finite limit is sufficient and not necessary. A cost that grows fast enough delivers an optimum with no limit on debt. Some restriction is needed, though. With no distress cost and a positive tax rate, more debt is always better.
+
+\subsection{Claim 2: the optimum is unique}
+
+The logic is a proof by contradiction. Suppose two different debt levels were both optimal. Their midpoint is feasible. By strict convexity the cost at the midpoint is below the average of the two costs. The tax benefit at the midpoint equals the average of the two tax benefits. So value at the midpoint is strictly above the average of the two values. But both were optimal, so neither can be beaten. That is a contradiction.
+
+\begin{leancode}
+theorem optimal_unique (VU \tau Dbar : \R) (c : \R \to \R)
+    (hc : StrictlyConvexCost c Dbar) (D\1 D\2 : \R)
+    (h\1 : IsOptimalDebt (value VU \tau c) Dbar D\1)
+    (h\2 : IsOptimalDebt (value VU \tau c) Dbar D\2) :
+    D\1 = D\2 := by
+  by_contra hne
+  obtain \<a0, a1, amax\> := h\1
+  obtain \<b0, b1, bmax\> := h\2
+  have hmid := hc D\1 D\2 a0 a1 b0 b1 hne
+  have m0 : 0 \le (D\1 + D\2) / 2 := by linarith
+  have m1 : (D\1 + D\2) / 2 \le Dbar := by linarith
+  have ha := amax _ m0 m1
+  have hb := bmax _ m0 m1
+  unfold value at ha hb
+  linarith
+\end{leancode}
+
+Observe how uniqueness is expressed. The statement does not say ``the optimum is unique''. It says that if $D_1$ is optimal and $D_2$ is optimal, then $D_1 = D_2$. This is the standard way to state uniqueness, and you will see it often.
+
+The only restriction on the cost function used here is strict convexity at midpoints. Continuity is not assumed. The proof also uses that the midpoint of two feasible debt levels is feasible. Note also that this theorem does not say that an optimum exists. If there were no optimum, the theorem would still be true.
+
+\subsection{Claim 3: the optimum rises with the tax rate}
+
+The logic is a comparison of two optima. Let $D_1$ be optimal at the low tax rate $\tau_1$ and $D_2$ be optimal at the high tax rate $\tau_2$. The firm facing $\tau_1$ weakly prefers $D_1$ to $D_2$. The firm facing $\tau_2$ weakly prefers $D_2$ to $D_1$. Add the two inequalities. The cost terms cancel, and what remains is $(\tau_2 - \tau_1)(D_1 - D_2) \le 0$. Since $\tau_2 > \tau_1$, it follows that $D_1 \le D_2$.
+
+\begin{leancode}
+theorem optimal_increasing_in_tax (VU Dbar \tau\1 \tau\2 : \R) (c : \R \to \R)
+    (h\tau : \tau\1 < \tau\2) (D\1 D\2 : \R)
+    (h\1 : IsOptimalDebt (value VU \tau\1 c) Dbar D\1)
+    (h\2 : IsOptimalDebt (value VU \tau\2 c) Dbar D\2) :
+    D\1 \le D\2 := by
+  obtain \<a0, a1, amax\> := h\1
+  obtain \<b0, b1, bmax\> := h\2
+  have ha := amax D\2 b0 b1
+  have hb := bmax D\1 a0 a1
+  unfold value at ha hb
+  by_contra hnot
+  have hlt : D\2 < D\1 := not_le.mp hnot
+  nlinarith [mul_pos (sub_pos.mpr h\tau) (sub_pos.mpr hlt)]
+\end{leancode}
+
+Look at the hypotheses. There is no assumption about the cost function $c$ at all. It need not be convex, continuous, or differentiable. The usual classroom derivation differentiates a first order condition and uses the second order condition to sign the result. None of that is needed. The comparative static is a revealed preference argument.
+
+Observe also that the conclusion is a weak inequality. The theorem does not say that debt strictly increases with the tax rate. With a kinked cost function, the optimum can stay at the kink over a range of tax rates. A claim of strict increase would need more assumptions.
+
+One assumption is present although it is not listed as a hypothesis. The same cost function \lean{c} appears at both tax rates. Section~\ref{sec:paper} explains why that matters.
+
+\subsection{Putting the claims together}
+
+The final theorem combines existence and uniqueness. The symbol \leanm{\exists!} means ``there exists exactly one''.
+
+\begin{leancode}
+theorem exists_unique_optimal (VU \tau Dbar : \R) (c : \R \to \R)
+    (hD : 0 \le Dbar) (hcont : ContinuousOn c (Set.Icc 0 Dbar))
+    (hconv : StrictlyConvexCost c Dbar) :
+    \exists! D, IsOptimalDebt (value VU \tau c) Dbar D := by
+  obtain \<D, hDopt\> := exists_optimal VU \tau Dbar c hD hcont
+  exact \<D, hDopt, fun D' hD' => optimal_unique VU \tau Dbar c hconv D' D hD' hDopt\>
+\end{leancode}
+
+Both continuity and strict convexity are hypotheses here. Neither implies the other on a closed interval, since a strictly convex function can jump at an end point. Table~\ref{tab:tradeoff} in Section~\ref{sec:paper} summarizes what each claim required.
+
+%======================================================================
+\section{Do profitable firms choose more debt?}\label{app:profit}
+%======================================================================
+
+\subsection{The claim}
+
+It is often said that in the tradeoff theory a more profitable firm chooses more debt. The usual reasoning is that higher profit means more taxable income to shield and a lower chance of distress. The data show the opposite pattern for leverage ratios, and this is commonly presented as evidence against the theory.
+
+The tradeoff model of Appendix~\ref{app:tradeoff} is now written precisely. So a sharper question can be asked. Is the claim a theorem of that model? The file \texttt{Profit.lean} contains the answer.
+
+\subsection{What Myers said}
+
+\citet{myers1984capital} sets out the static tradeoff theory under that name. It is worth knowing what that paper did and did not claim about profitability.
+
+Myers did not assert there that profitable firms should borrow more. Among three observations about the evidence, under the heading of taxes, he raised the question directly. Firms with high operating profitability have plenty of income that is not shielded from tax. On the tax side of the theory, that favors borrowing. But the same firms may also have valuable intangible assets and growth opportunities. By his earlier argument about the costs of financial distress, such firms should borrow less. Do they end up with a higher or a lower ratio of debt to value? His answer was ``Hard to say'' (page 588). Note that his question is about a ratio.
+
+Later in the same paper Myers described an unusually profitable firm in an industry with slow growth that ends up with an unusually low debt ratio. That description belongs to his pecking order account. It is not offered as a prediction of the tradeoff theory.
+
+The sharper claim came afterward. In \citet{myers1993still}, higher profits mean more capacity to service debt and more taxable income to shield, and so should mean higher target debt ratios. He called the negative correlation between profitability and leverage the ``most telling evidence against the static tradeoff theory'' (page 6). That later statement is the one most often repeated today.
+
+So there are two positions to test against the model. The 1984 position is that the sign is ambiguous. The later position is that the tradeoff theory predicts a positive relation.
+
+\subsection{The model as written}
+
+Look at the value function again: $V(D) = V_U + \tau D - c(D)$. Where is profit? It does not appear. So an assumption is needed about how it enters. First suppose that higher profitability raises $V_U$, with the tax rate, the distress cost and the debt limit held fixed.
+
+The logic of the first theorem is that $V_U$ is added to value at every debt level. Adding the same constant to every alternative does not change which alternative is best.
+
+\begin{leancode}
+theorem optimal_indep_of_unlevered_value (VU VU' \tau Dbar : \R) (c : \R \to \R) (D : \R)
+    (h : IsOptimalDebt (value VU \tau c) Dbar D) :
+    IsOptimalDebt (value VU' \tau c) Dbar D := by
+  obtain \<h0, h1, hmax\> := h
+  refine \<h0, h1, ?_\>
+  intro D' a b
+  have := hmax D' a b
+  unfold value at this \vdash
+  linarith
+\end{leancode}
+
+In words: hold the tax rate, the cost function and the debt limit fixed. If $D$ is optimal when unlevered value is $V_U$, then $D$ is optimal when unlevered value is any other number $V_U'$. The set of optimal debt levels does not depend on unlevered value.
+
+So in the model as written the claim is not a theorem. Neither is its opposite. The model has no channel from profit to the debt choice.
+
+The theorem itself has no variable called profit. The assumption stated at the start of this section is what connects it to profitability. And if several debt levels are optimal, the theorem does not say which one the firm chooses.
+
+\subsection{The level of debt and the leverage ratio}
+
+There is a second point here, and it concerns what is being measured. The theorem above is about the level of debt $D$. Empirical work usually studies the ratio of debt to firm value.
+
+Fix a positive debt level that is optimal. It remains optimal when $V_U$ rises. Firm value at that debt level rises one for one with $V_U$. So at that debt level the ratio of debt to firm value declines as $V_U$ rises. The file proves this step for a given positive debt level and positive firm value.
+
+\begin{leancode}
+\statementonly
+theorem leverage_ratio_decreasing_in_unlevered_value (VU VU' \tau : \R) (c : \R \to \R)
+    (D : \R)
+    (hD : 0 < D) (hV : 0 < value VU \tau c D) (h : VU < VU') :
+    D / value VU' \tau c D < D / value VU \tau c D := by
+\end{leancode}
+
+Under those conditions the model as written predicts a negative relation between profitability and the leverage ratio. This is the pattern in the data that is often said to contradict the theory. \citet{frank2015profits} make the corresponding empirical point: profitability affects both the numerator and the denominator of the leverage ratio.
+
+The two hypotheses \lean{hD} and \lean{hV} are worth a second look. Without positive debt the ratio is zero at every level of profit. Without positive firm value the inequality between the two ratios can reverse. A verbal argument rarely mentions either condition.
+
+\subsection{A channel that favors debt}
+
+To obtain the familiar claim, profit must affect the comparison between tax benefit and distress cost at the margin. Let the distress cost depend on profit $\pi$ as well as on debt, and write it $c(\pi, D)$.
+
+One way in which profitability can favor debt is that a profitable firm is further from distress. \citet{myers1993still} puts it as more dollars for debt service. This is not the force that favors debt in his 1984 question, which is taxable income to shield. The exercise at the end of this appendix takes up that one. In the model, being further from distress means that additional debt adds less to expected distress cost when profit is high. Precisely: for any feasible $D < D'$, the increase in cost $c(\pi, D') - c(\pi, D)$ is strictly smaller at the higher profit level.
+
+The logic of the proof is the same comparison used for the tax rate in Appendix~\ref{app:tradeoff}\@. Each firm weakly prefers its own optimum to the other firm's optimum. If the high profit firm had strictly less debt, the two preferences together would require the incremental cost of debt to be at least as large at high profit as at low profit. That contradicts the assumption.
+
+\begin{leancode}
+theorem optimal_increasing_in_profit (VU : \R \to \R) (\tau Dbar \pi\1 \pi\2 : \R) (c : \R \to \R \to \R)
+    (hdiff : \forall D D', 0 \le D \to D' \le Dbar \to D < D' \to
+      c \pi\2 D' - c \pi\2 D < c \pi\1 D' - c \pi\1 D)
+    (D\1 D\2 : \R)
+    (h\1 : IsOptimalDebt (value (VU \pi\1) \tau (c \pi\1)) Dbar D\1)
+    (h\2 : IsOptimalDebt (value (VU \pi\2) \tau (c \pi\2)) Dbar D\2) :
+    D\1 \le D\2 := by
+  obtain \<a0, a1, amax\> := h\1
+  obtain \<b0, b1, bmax\> := h\2
+  have ha := amax D\2 b0 b1
+  have hb := bmax D\1 a0 a1
+  unfold value at ha hb
+  by_contra hnot
+  have hlt : D\2 < D\1 := not_le.mp hnot
+  have hd := hdiff D\2 D\1 b0 a1 hlt
+  linarith
+\end{leancode}
+
+Three features of the statement are new. The cost \leanm{c : \R{} \to{} \R{} \to{} \R} is a function of two arguments, so \leanm{c \pi\1 D} is $c(\pi_1, D)$. The unlevered value \leanm{VU : \R{} \to{} \R} is allowed to depend on profit in any way. And \leanm{c \pi\1} with one argument supplied is the cost as a function of debt alone at profit $\pi_1$.
+
+Now audit the hypotheses, as Section~\ref{sec:audit} asks you to do. Nothing in the statement says that $\pi_2$ is larger than $\pi_1$. The two are only labels. The hypothesis \lean{hdiff} orders the incremental costs at the two labels, and the theorem says that optimal debt is weakly higher at the label where additional debt is cheaper. To treat the result as a comparison of a less profitable firm with a more profitable one, you must also stipulate that $\pi_1 < \pi_2$. That is an economic assumption, and it is not in the Lean statement.
+
+\subsection{A channel that works against debt}
+
+The countervailing consideration in Myers's 1984 question is that profitable firms may have more intangible assets and growth opportunities at risk. If that effect dominates, additional debt adds more to expected distress cost when profit is high. The file contains the mirror image theorem.
+
+\begin{leancode}
+\statementonly
+theorem optimal_decreasing_in_profit (VU : \R \to \R) (\tau Dbar \pi\1 \pi\2 : \R) (c : \R \to \R \to \R)
+    (hdiff : \forall D D', 0 \le D \to D' \le Dbar \to D < D' \to
+      c \pi\1 D' - c \pi\1 D < c \pi\2 D' - c \pi\2 D)
+    (D\1 D\2 : \R)
+    (h\1 : IsOptimalDebt (value (VU \pi\1) \tau (c \pi\1)) Dbar D\1)
+    (h\2 : IsOptimalDebt (value (VU \pi\2) \tau (c \pi\2)) Dbar D\2) :
+    D\2 \le D\1 := by
+\end{leancode}
+
+The only change in the statement is the direction of the inequality in \lean{hdiff}. The conclusion reverses. The proof is the same argument and is in the file.
+
+\subsection{The verdict}
+
+Table~\ref{tab:profit} collects the three results.
+
+\begin{table}[!htbp]
+\centering
+\caption{Profitability and Optimal Debt in Three Versions of the Tradeoff Model}\label{tab:profit}
+\small
+\begin{tabular}{ll}
+\toprule
+How profit enters the model & Optimal debt at the higher profit level \\
+\midrule
+Through unlevered value only & Same set of optimal debt levels \\
+Lowers the incremental distress cost of debt & Weakly higher \\
+Raises the incremental distress cost of debt & Weakly lower \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Before drawing a verdict, recall what Myers asked in 1984. His question was about the ratio of debt to value. The second and third rows of the table sign the level of debt. They say nothing about the ratio, because firm value also changes with profit. Only the first row comes with a result for the ratio, the one in the section on the leverage ratio above.
+
+With that qualification, ``Hard to say'' is an accurate description of the static model. If profitability raises only $V_U$, the set of optimal debt levels stays the same. At the same positive debt level, and with positive firm value to begin with, the ratio of debt to value falls. The model signs the level of debt only once one specifies how profit changes the relative payoff to different debt choices, for example through the tax rate or the incremental cost of debt. Even then it signs the level and not the ratio.
+
+The later statement, that the theory predicts more debt at higher profit, holds for the level of debt when profit lowers the incremental cost of debt and does nothing else. It is a theorem of one version of the model, not of the theory in general. For the debt ratio it needs a further argument about how fast firm value rises with profit.
+
+One more qualification applies even in the favorable case. The conclusion is a weak inequality, so debt need not strictly increase.
+
+\subsection{What the formal statement contributed}
+
+The mathematics in this section is elementary. No one needs a computer to see that a constant does not affect a maximizer. What the formal statement did was make one question hard to avoid: where does profit enter?
+
+A claim about a variable that is not in the model cannot be a theorem of the model. This sounds obvious. Yet the claim about profitability is repeated in textbooks and papers alongside a value function in which profit does not appear. When the model is written in Lean, there is no symbol with which to state the claim. Something has to be added, and whoever adds it has to say what it is.
+
+Lean does not guarantee that the addition is a sensible one. Section~\ref{sec:profitlev} shows four AI models making four different additions. The formal statement shows what is missing. Deciding what to put there is economics.
+
+\subsection{An optional exercise}
+
+A third channel is the tax side, and it is the one closest to Myers's own argument: a more profitable firm has more income to shield. Suppose interest can be deducted only against profit, so the tax benefit of debt is $\tau \min\{rD, \pi\}$ in place of $\tau D$. It seems clear that optimal debt should then be weakly higher at higher profit.
+
+First test that claim in the strong form used in this appendix: every optimum at the lower profit level is at most every optimum at the higher one. Using the procedure of Section~\ref{sec:procedure}, ask an AI to prove it. It should fail. Find a counterexample. As a hint, try a distress cost of zero.
+
+Then find a version of the claim that is true, and have the AI prove it. Audit the result. Check in particular whether the AI kept your definition of the tax benefit. A solution is in Appendix~\ref{app:solmain}\@.
+
+%======================================================================
+\section{The audit exercise}\label{app:auditex}
+%======================================================================
+
+This is the central exercise of the note. Three files each claim to formalize the tradeoff theory. All three compile. Lean has verified every proof.
+
+The textbook claim is this. In the tradeoff model, with debt chosen between zero and an upper limit and with a strictly convex distress cost, an optimal debt level exists and is unique.
+
+For each version, answer three questions. Does it establish the textbook claim exactly as written? If not, what does it establish? Does it use any hypothesis that the textbook claim does not mention?
+
+Then answer a fourth question. Which of the three comes closest to the textbook claim, and how would you change the textbook sentence to make it a theorem?
+
+Paste each file into Lean and look at the warnings as well as the text. Do not look at the solutions in Appendix~\ref{app:solaudit} until you have a written answer for all three. There is one exception. If you are on the first sitting of Section~\ref{sec:why}, do Version 1 alone and then look only at its solution, which comes first.
+
+\subsection{Version 1}
+
+\begin{leancode}
+/-- Firm value as a function of debt. -/
+def value (VU \tau : \R) (c : \R \to \R) (D : \R) : \R := VU + \tau * D - c D
+
+/-- `D` is an optimal debt level. -/
+def IsOptimalDebt (V : \R \to \R) (D : \R) : Prop :=
+  \forall D', V D' \le V D
+
+/-- The distress cost is strictly convex. -/
+def StrictlyConvexCost (c : \R \to \R) : Prop :=
+  \forall x y, x \ne y \to c ((x + y) / 2) < (c x + c y) / 2
+
+/-- The optimal debt level in the trade-off model is unique. -/
+theorem tradeoff_unique_optimum (VU \tau : \R) (c : \R \to \R)
+    (hc : StrictlyConvexCost c) (D\1 D\2 : \R)
+    (h\1 : IsOptimalDebt (value VU \tau c) D\1)
+    (h\2 : IsOptimalDebt (value VU \tau c) D\2) :
+    D\1 = D\2 := by
+  by_contra hne
+  have hmid := hc D\1 D\2 hne
+  have ha := h\1 ((D\1 + D\2) / 2)
+  have hb := h\2 ((D\1 + D\2) / 2)
+  unfold value at ha hb
+  linarith
+\end{leancode}
+
+\subsection{Version 2}
+
+\begin{leancode}
+\statementonly
+/-- Firm value as a function of debt. -/
+def value (VU \tau : \R) (c : \R \to \R) (D : \R) : \R := VU + \tau * D - c D
+
+/-- `D` is an optimal debt level. -/
+def IsOptimalDebt (V : \R \to \R) (Dbar D : \R) : Prop :=
+  0 \le D \and D \le Dbar \and \forall D', 0 \le D' \to D' \le Dbar \to V D' \le V D
+
+/-- The distress cost is strictly convex. -/
+def StrictlyConvexCost (c : \R \to \R) (Dbar : \R) : Prop :=
+  \forall x y, 0 \le x \to x \le Dbar \to 0 \le y \to y \le Dbar \to x \ne y \to
+    c ((x + y) / 2) < (c x + c y) / 2
+
+/-- The optimal debt level in the trade-off model exists and is unique. -/
+theorem tradeoff_unique_optimum (VU \tau Dbar : \R) (c : \R \to \R)
+    (hD : 0 \le Dbar) (hcont : Continuous c) (hc : StrictlyConvexCost c Dbar) :
+    \exists! D, IsOptimalDebt (value VU \tau c) Dbar D := by
+\end{leancode}
+
+The proof of Version 2 is in the file. It is omitted here for space.
+
+\subsection{Version 3}
+
+\begin{leancode}
+/-- Firm value as a function of debt. -/
+def value (VU \tau : \R) (c : \R \to \R) (D : \R) : \R := VU + \tau * D - c D
+
+/-- `D` is an optimal debt level. -/
+def IsOptimalDebt (V : \R \to \R) (Dbar D : \R) : Prop :=
+  0 \le D \and D \le Dbar \and \forall D', 0 \le D' \to D' \le Dbar \to V D' \le V D
+
+/-- The distress cost is convex. -/
+def ConvexCost (c : \R \to \R) (Dbar : \R) : Prop :=
+  \forall x y, 0 \le x \to x \le Dbar \to 0 \le y \to y \le Dbar \to
+    c ((x + y) / 2) \le (c x + c y) / 2
+
+/-- The interior optimal debt level in the trade-off model is unique.
+The tax rate is positive, there is no distress cost without debt, the cost
+is convex, and distress costs are large enough to matter at every positive
+debt level. -/
+theorem tradeoff_unique_optimum (VU \tau Dbar : \R) (c : \R \to \R)
+    (h\tau : 0 < \tau) (hc0 : c 0 = 0) (hc : ConvexCost c Dbar)
+    (hcost : \forall D, 0 < D \to \tau * D < c D)
+    (D\1 D\2 : \R)
+    (h\1 : IsOptimalDebt (value VU \tau c) Dbar D\1) (hint\1 : 0 < D\1)
+    (h\2 : IsOptimalDebt (value VU \tau c) Dbar D\2) (hint\2 : 0 < D\2) :
+    D\1 = D\2 := by
+  obtain \<a0, a1, amax\> := h\1
+  obtain \<b0, b1, bmax\> := h\2
+  have hDbar : 0 \le Dbar := by linarith
+  have ha := amax 0 le_rfl hDbar
+  have hb := bmax 0 le_rfl hDbar
+  have ka := hcost D\1 hint\1
+  have kb := hcost D\2 hint\2
+  unfold value at ha hb
+  rw [hc0] at ha hb
+  linarith
+\end{leancode}
+
+%======================================================================
+\section{Solutions}\label{app:solutions}
+%======================================================================
+
+\subsection{The exercises of Section~\ref{sec:exercises}}\label{app:solmain}
+
+\textbf{Exercise 1.} Without the project, equity receives $\max\{20 - 80, 0\} = 0$ or $\max\{100 - 80, 0\} = 20$, so it is worth 10. With the project, assets pay 35 or 115, and equity is worth $(0 + 35)/2 = 17.5$. The gain is 7.5, which is less than the cost of 10. So the equity holders reject a project with a net present value of 5.
+
+Debt rises in value from 50 to 57.5. The project creates 5 of value, the creditors receive 7.5, and the equity holders lose 2.5. The file \texttt{TeachAI.lean} checks the numbers.
+
+\begin{leancode}
+example : equityWith 20 100 15 80 - equityWith 20 100 0 80 = 15 / 2 \and
+    equityWith 20 100 15 80 - equityWith 20 100 0 80 < 10 := by
+  unfold equityWith; norm_num
+\end{leancode}
+
+For a general version, it is not enough that some of the project's payoff goes to creditors. The gains to equity and to debt add up to the project's payoff. So the equity holders gain less than the cost exactly when the gain to creditors exceeds the project's net present value. Here that is 7.5 against 5. An AI will often add hypotheses that fix which states are default states. That is acceptable for a first version, but it should be visible in the statement and not hidden in a definition.
+
+\textbf{Exercise 2.} Let $y_{T0}$ and $y_{T1}$ be the treated group's mean outcomes before and after. Let $y_{C0}$ and $y_{C1}$ be those of the control group. Let $y^u_{T1}$ be the mean that the treated group would have had after, without treatment. Parallel trends says that $y^u_{T1} - y_{T0} = y_{C1} - y_{C0}$. The difference in differences then equals $y_{T1} - y^u_{T1}$, and \lean{linarith} proves it.
+
+\begin{leancode}
+theorem did_eq_att (yT0 yT1 yC0 yC1 yT1u : \R)
+    (parallel : yT1u - yT0 = yC1 - yC0) :
+    (yT1 - yT0) - (yC1 - yC0) = yT1 - yT1u := by
+  linarith
+\end{leancode}
+
+Here parallel trends is an explicit hypothesis about the number $y^u_{T1}$. Another file could instead define $y^u_{T1}$ to be $y_{T0} + y_{C1} - y_{C0}$. The theorem would then have no hypothesis at all. It would be an algebraic identity.
+
+To call the right side of that identity the average effect on the treated, you would still need an argument that the constructed number equals the mean the treated group would actually have had. That argument is parallel trends, and it would appear nowhere in the file.
+
+The same caution applies to the first file. Lean knows $y^u_{T1}$ only as a real number. That it stands for a counterfactual mean is your interpretation, as in Section~\ref{sec:late}\@.
+
+\textbf{Exercise 3.} Answers vary. A typical file defines value as an infinite sum of discounted cash flows with no hypothesis of convergence. When cash flows grow faster than the discount rate, the sum diverges, and the file assigns the firm a value of zero, as in Section~\ref{sec:gordon}\@.
+
+The economic question matters as much. In one period the price of a payoff $X$ is $E[mX]$, where $m$ is the stochastic discount factor. That equals $E[X]/(1 + r_f)$ plus the covariance of $m$ and $X$. A file that discounts the expected payoff under the physical probabilities at the riskless rate leaves out the covariance. So a file with a convergent sum can still price the firm incorrectly. This is the distinction between physical probabilities and state prices from Section~\ref{sec:riskshift}\@.
+
+\textbf{Exercise 4.} The revealed preference argument needs the gain from more debt,
+\[
+\tau (D' - D) - \bigl[c(\tau, D') - c(\tau, D)\bigr],
+\]
+to rise with $\tau$ whenever $D < D'$. It does so when a higher tax rate raises the incremental distress cost by less than it raises the incremental tax benefit. For a counterexample, let debt be chosen between 0 and 1, and let $c(\tau, D) = 2\tau^2 D$. Value net of $V_U$ is $(\tau - 2\tau^2)D$. The coefficient on debt is $1/8$ at $\tau = 1/4$ and $-3/8$ at $\tau = 3/4$. So optimal debt is 1 at the lower tax rate and 0 at the higher one. The file \texttt{TeachAI.lean} checks this.
+
+\textbf{Exercise 5.} Answers vary.
+
+\textbf{The optional exercise of Appendix~\ref{app:profit}.} Let debt be chosen between 0 and 3. Let $r = 1$ and $\tau = 1$, with no distress cost. Firm value net of $V_U$ is then $\min\{D, \pi\}$. At $\pi = 1$ every debt level from 1 to 3 is optimal. At $\pi = 2$ every debt level from 2 to 3 is optimal. So debt of 3 is optimal at the low profit level, and debt of 2 is optimal at the high one. The strong form of the claim is false. The file \texttt{TeachAI.lean} checks this.
+
+The difference from the tax rate result is instructive. There, a higher tax rate made more debt strictly more attractive. Here, once the deduction is capped, more debt can be equally attractive at both profit levels. Ties appear, and with ties the strong form fails.
+
+One true version assumes that the optimum at the higher profit level is unique. The argument runs as follows. Suppose $D_1 > D_2$. The gain from raising debt from $D_2$ to $D_1$ is at least as large at the high profit level as at the low one. At the low profit level that gain is not negative, because $D_1$ is optimal there. So $D_1$ is also optimal at the high profit level. Uniqueness then gives $D_1 = D_2$, a contradiction.
+
+\begin{leancode}
+\statementonly
+theorem capped_monotone (\tau r Dbar \pi\1 \pi\2 : \R) (c : \R \to \R)
+    (h\tau : 0 \le \tau) (hr : 0 \le r) (h\pi : \pi\1 \le \pi\2) (D\1 D\2 : \R)
+    (h\1 : IsOpt (valueCap \tau r \pi\1 c) Dbar D\1)
+    (h\2 : IsOpt (valueCap \tau r \pi\2 c) Dbar D\2)
+    (huniq : \forall D, IsOpt (valueCap \tau r \pi\2 c) Dbar D \to D = D\2) :
+    D\1 \le D\2 := by
+\end{leancode}
+
+Look at the hypotheses. The theorem assumes that the tax rate and the interest rate are not negative. The tax rate result in Appendix~\ref{app:tradeoff} needed no restriction on signs.
+
+\subsection{Modigliani and Miller with taxes}\label{app:solhomework}
+
+\textbf{What the theorem says.} Suppose the state prices sum to $1/(1+r)$. Then the price of the payoff $X(s) - \tau\,(X(s) - rB)$ equals the price of the payoff $(1-\tau)X(s)$ plus $\tau r B/(1+r)$. This holds for any state prices, any cash flow, and any real numbers $\tau$, $r$, and $B$.
+
+\textbf{What matches the textbook.} The value of the levered firm equals the value of the unlevered firm plus the present value of the interest tax shield. The algebra is right.
+
+\textbf{What differs or is missing.} A good answer finds most of the following.
+
+The theorem concerns the total payout to all investors. Debt and equity are not defined or valued separately. So the file says nothing about default, about what debt holders receive, or about limited liability.
+
+Tax in state $s$ is $\tau\,(X(s) - rB)$. When cash flow is below the interest payment, this is negative. The government pays the firm. The file assumes full loss offset without saying so. In the textbook, the tax shield is fully used because debt is riskless and income is always sufficient. Here nothing ensures that.
+
+Nothing says that the debt is riskless, or that the firm can repay $(1+r)B$ in every state. The interest rate $r$ is a free parameter. It is tied to the model only through the hypothesis \lean{hrf}.
+
+The hypothesis \lean{hrf} says that the state prices sum to the riskless discount factor. This is the assumption that $r$ is the riskless rate. It is easy to overlook, and the result depends on it entirely.
+
+Nothing restricts the signs or sizes of the parameters. The tax rate may exceed one or be negative. State prices may be negative. The interest rate may be negative.
+
+The tax shield is $\tau r B/(1+r)$, the value of one period of interest deductions. The textbook formula $\tau D$ comes from permanent debt in a perpetuity. The two agree in spirit but they are different formulas.
+
+\textbf{The unreasonable case.} Take $r = -1$. On paper $1/(1+r)$ is undefined. In Lean it equals zero. The hypothesis then says that the state prices sum to zero, and the theorem says that the levered and unlevered values are equal. The statement compiles and is true in Lean. It has no economic meaning. A careful version would include the hypothesis $r > -1$.
+
+\textbf{The verdict.} The file proves a correct identity about linear pricing. As a formalization of Modigliani and Miller with taxes it is incomplete. It would be acceptable as a first lemma, with a clear note of what is assumed.
+
+The file was constructed for the exercise. The experiment reported in Section~\ref{sec:paper} shows that the files AI models actually produce share its two main gaps, full loss offset and no limited liability.
+
+\subsection{The audit exercise}\label{app:solaudit}
+
+The file \texttt{AuditKey.lean} contains compiled Lean examples that support each claim below.
+
+\textbf{Version 1 changes a definition.} Look at \lean{IsOptimalDebt} in Version 1. It says that $V(D') \le V(D)$ for every real number $D'$. There is no lower limit of zero and no upper limit. ``Optimal'' here means optimal over the whole real line, including negative debt.
+
+The uniqueness proof is valid for that object. It is not the textbook object. Two consequences follow.
+
+First, the optimum under this definition can be negative. With $c(D) = D^2$ and $\tau = -1$, value is maximized at $D = -1/2$. Example A in the key file verifies this in Lean. A negative tax rate is unusual, but nothing in Version 1 excludes it.
+
+Second, the file never claims that an optimum exists, and under its definition one may not. Take $\tau = 0$ and $c(D) = e^D$, which is strictly convex. Value is $V_U - e^D$. It rises toward $V_U$ as $D$ becomes more negative and never attains it. Example E in the key file proves that no debt level is optimal. On the range from zero to $\bar D$ the same model has its optimum at zero debt. Changing the domain alone changes the answer.
+
+The textbook claim includes existence. Version 1 delivers only uniqueness, for a different notion of optimality.
+
+How should you have caught it? By comparing the definition of \lean{IsOptimalDebt} with the sentence ``debt chosen between zero and an upper limit''. The theorem name, the comment, and the form of the conclusion all look right. Only the definition differs.
+
+\textbf{Version 2 comes closest.} Its definitions match those in Appendix~\ref{app:tradeoff}\@. Its conclusion uses \leanm{\exists!}, so it asserts both existence and uniqueness.
+
+It does not establish the textbook claim exactly as written. Version 2 has a hypothesis that the claim does not mention: the cost is continuous. If your answer was ``none of the three'', you were right, and that is the best answer.
+
+No file could establish the claim as written, because it is false. On the range from zero to one, let $\tau = 1/2$, let $c(D) = D^2/4$ for $D < 1$, and let $c(1) = 1$. This cost is strictly convex on the range. Firm value rises as $D$ approaches 1 from below and then drops at $D = 1$. No debt level is optimal. Example F in the key file proves both facts.
+
+The repaired sentence is this. With debt chosen between zero and a nonnegative upper limit, and with a distress cost that is continuous and strictly convex on that range, an optimal debt level exists and is unique. That is the theorem \lean{exists_unique_optimal} in \texttt{Tradeoff.lean}. Version 2 asks for slightly more than it needs, namely continuity on the whole real line.
+
+So even the best of the three files shows something that the textbook sentence leaves out.
+
+\textbf{Version 3 has contradictory hypotheses.} Consider two of the hypotheses of Version 3 together.
+
+The hypothesis \lean{hcost} says that $\tau D < c(D)$ for every positive $D$. The tax benefit of any positive debt level is smaller than its distress cost. Combined with $c(0) = 0$, this means that zero debt gives strictly higher value than any positive debt.
+
+The hypothesis \leanm{hint\1} says that the optimal debt level $D_1$ is strictly positive.
+
+These cannot both hold. If every positive debt level is worse than zero debt, no positive debt level is optimal. The theorem therefore applies to no model at all. It is vacuous, exactly like Statement 5 in the warm up.
+
+Here is the vacuity test from Section~\ref{sec:stress}, applied to Version 3. It is Example C in the key file. It uses only some of the hypotheses of Version 3, and its conclusion is \lean{False}. Lean accepts it.
+
+\begin{leancode}
+example (VU \tau Dbar : \R) (c : \R \to \R) (hc0 : c 0 = 0)
+    (hcost : \forall D, 0 < D \to \tau * D < c D) (D\1 : \R)
+    (h\1 : IsOptimalDebt (value VU \tau c) Dbar D\1) (hint\1 : 0 < D\1) : False := by
+  obtain \<_, a1, amax\> := h\1
+  have ha := amax 0 le_rfl (by linarith)
+  have ka := hcost D\1 hint\1
+  unfold value at ha
+  rw [hc0] at ha
+  linarith
+\end{leancode}
+
+The cost assumptions of Version 3 are not empty by themselves. With a feasible range that is not empty, they give a clear prediction. Zero debt is optimal, and no other debt level is. Example G in the key file proves this. The contradiction arises only when the file adds the hypothesis that a positive debt level is optimal.
+
+There is a smaller mismatch as well. The comment on the theorem speaks of an interior optimum. The hypothesis \leanm{0 < D\1} says only that debt is positive. An interior optimum would also require $D_1 < \bar D$.
+
+There were three warning signs, and you could have found any of them.
+
+The first is in Lean's own output. When you paste Version 3 into the browser, two yellow warnings appear. They say that \leanm{h\tau} and \lean{hc} are not used. The convexity hypothesis was never used. A uniqueness proof that does not use convexity should make you stop.
+
+The second is in the mathematics. The cost in Version 3 is only weakly convex. Weak convexity cannot deliver uniqueness. With $c(D) = \tau D$, every feasible debt level gives the same value, so all are optimal. Example D in the key file verifies that both zero and $\bar D$ are optimal in that case. Since the conclusion cannot follow from the stated convexity, something else must be producing it.
+
+The third is in the proof. It compares each proposed optimum with zero debt, and never with the other. That alone settles nothing, since a valid proof could show that each optimum equals zero. But look at what the comparison gives. Optimality requires $V(D_1) \ge V(0)$. The hypotheses \lean{hcost} and \lean{hc0}, with $D_1 > 0$, give $V(D_1) < V(0)$. That is already a contradiction, and the second proposed optimum plays no role.
+
+Notice how reasonable the comment on Version 3 sounds. ``Distress costs are large enough to matter at every positive debt level'' could appear in a paper. The contradiction is visible only when the hypothesis is written precisely and set beside the others.
+
+\textbf{What the exercise shows.} All three files compile. The word ``verified'' applies equally to each. One comes close to the textbook claim and shows what that claim left out. One proves a true statement about a different object. One proves a statement that applies to no model. Lean cannot tell these apart. You can, by looking at definitions, hypotheses, and warnings in that order.
+
+\end{document}

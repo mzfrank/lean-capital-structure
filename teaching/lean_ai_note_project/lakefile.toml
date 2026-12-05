@@ -1,0 +1,10 @@
+name = "leannote"
+defaultTargets = ["LeanNote"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "d549d997ad84c5da4b128789b22de294b9e246ea"
+
+[[lean_lib]]
+name = "LeanNote"
