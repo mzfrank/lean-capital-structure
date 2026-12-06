@@ -10,6 +10,7 @@ Working paper, December 2026. Comments are welcome.
 | [Online appendix (PDF)](paper/online_appendix.pdf) | A Lean Reading of Myers and of Fama and French |
 | [Lean library](LeanFin/) | 221 theorems, checked by Lean's kernel |
 | [Replication instructions](#instructions-to-replicators) | One command, `bash run_all.sh`, reproduces every check |
+| [Teaching note](teaching/) | Lean and AI in Finance Research: How, When, and Why, for finance PhD students |
 
 ## Abstract
 
@@ -30,6 +31,18 @@ bash run_all.sh      # build, audit and check everything (a few minutes)
 
 The last line printed should be `ALL REQUIRED CHECKS PASSED`. The full instructions, including
 notes for Windows, follow below.
+
+## Teaching note
+
+The folder [`teaching`](teaching/) holds a note for finance PhD students,
+[Lean and AI in Finance Research: How, When, and Why](teaching/lean_ai_teaching_note.pdf).
+It explains how to work with an AI and Lean, how to audit what the AI produces, and when the
+effort is worth it. The examples come from this paper and from other parts of finance, and an
+appendix is a self study course with exercises and solutions.
+
+The note has its own small Lean project of eleven files, which can be
+[downloaded as one archive](https://github.com/mzfrank/lean-capital-structure/raw/main/teaching/lean_ai_note_project.zip).
+That project is separate from the replication package described below.
 
 ---
 
