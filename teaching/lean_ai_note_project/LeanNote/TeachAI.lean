@@ -378,6 +378,196 @@ theorem capped_monotone (τ r Dbar π₁ π₂ : ℝ) (c : ℝ → ℝ)
 
 end Capped
 
+/-! ## 8. The stochastic discount factor -/
+
+section SDF
+
+variable {S : Type}
+
+/-- The expectation of `X` under probabilities `p`. -/
+def expect [Fintype S] (p X : S → ℝ) : ℝ := ∑ s, p s * X s
+
+/-- The stochastic discount factor: the state price per unit of probability. -/
+noncomputable def sdf (q p : S → ℝ) : S → ℝ := fun s => q s / p s
+
+/-- If every state has a probability that is not zero, the price of a payoff
+is the expectation of the discount factor times the payoff. -/
+theorem price_eq_expect_sdf [Fintype S] (q p X : S → ℝ) (hp : ∀ s, p s ≠ 0) :
+    price q X = expect p (fun s => sdf q p s * X s) := by
+  unfold price expect sdf
+  apply Finset.sum_congr rfl
+  intro s _
+  have h := hp s
+  field_simp
+
+/-- Without that hypothesis the claim fails. There are two states, written
+`false` and `true`. The first has probability one and the second has
+probability zero. Each has a state price of one half. A claim that pays one
+in the second state has a price of one half, and the expectation on the
+right side is zero. -/
+example :
+    price (fun _ : Bool => (1 / 2 : ℝ)) (fun b => if b then 1 else 0) = 1 / 2 ∧
+    expect (fun b : Bool => if b then (0 : ℝ) else 1)
+      (fun b => sdf (fun _ => 1 / 2) (fun b => if b then 0 else 1) b
+        * (if b then 1 else 0)) = 0 := by
+  norm_num [price, expect, sdf, Fintype.sum_bool]
+
+/-- A weaker condition is enough. A state may have probability zero, provided
+that its state price is zero as well. -/
+theorem price_eq_expect_sdf_of_support [Fintype S] (q p X : S → ℝ)
+    (h : ∀ s, p s = 0 → q s = 0) :
+    price q X = expect p (fun s => sdf q p s * X s) := by
+  unfold price expect sdf
+  apply Finset.sum_congr rfl
+  intro s _
+  by_cases hs : p s = 0
+  · rw [hs, h s hs]
+    simp
+  · field_simp
+
+/-- Covariance, written as the mean of the product minus the product of the means. -/
+def cov [Fintype S] (p X Y : S → ℝ) : ℝ :=
+  expect p (fun s => X s * Y s) - expect p X * expect p Y
+
+/-- The expectation of the discount factor is the price of a riskless bond. -/
+theorem expect_sdf [Fintype S] (q p : S → ℝ) (r : ℝ) (hp : ∀ s, p s ≠ 0)
+    (hr : ∑ s, q s = 1 / (1 + r)) : expect p (sdf q p) = 1 / (1 + r) := by
+  unfold expect sdf
+  rw [← hr]
+  apply Finset.sum_congr rfl
+  intro s _
+  have h := hp s
+  field_simp
+
+/-- A price is the expected payoff discounted at the riskless rate, plus the
+covariance of the discount factor with the payoff. -/
+theorem price_decomposition [Fintype S] (q p X : S → ℝ) (r : ℝ)
+    (hp : ∀ s, p s ≠ 0) (hr : ∑ s, q s = 1 / (1 + r)) :
+    price q X = expect p X / (1 + r) + cov p (sdf q p) X := by
+  rw [price_eq_expect_sdf q p X hp]
+  unfold cov
+  rw [expect_sdf q p r hp hr]
+  ring
+
+/-! A numerical example with two states, written `false` and `true`. Each has
+probability one half. The state prices are 3/5 and 2/5, so the riskless rate
+is zero. The payoff `xEx` is 0 or 2. -/
+
+/-- Probabilities. -/
+noncomputable def pEx : Bool → ℝ := fun _ => 1 / 2
+/-- State prices. -/
+noncomputable def qEx : Bool → ℝ := fun b => if b then 2 / 5 else 3 / 5
+/-- A payoff. -/
+def xEx : Bool → ℝ := fun b => if b then 2 else 0
+/-- The excess return on that payoff: the payoff divided by its price, minus one. -/
+noncomputable def rEx : Bool → ℝ := fun b => if b then 3 / 2 else -1
+
+/-- The expected payoff is 1, the price is 4/5, and the covariance of the
+discount factor with the payoff is -1/5. -/
+example : expect pEx xEx = 1 ∧ price qEx xEx = 4 / 5 ∧
+    cov pEx (sdf qEx pEx) xEx = -1 / 5 := by
+  norm_num [price, expect, cov, sdf, pEx, qEx, xEx, Fintype.sum_bool]
+
+end SDF
+
+/-! ## 9. The Hansen and Jagannathan bound (Exercise 6) -/
+
+section HJ
+
+variable {S : Type}
+
+/-- Variance, written as the mean of the square minus the square of the mean. -/
+def variance [Fintype S] (p X : S → ℝ) : ℝ :=
+  expect p (fun s => X s ^ 2) - expect p X ^ 2
+
+/-- With probabilities that are not negative and sum to one, the mean of a
+product of deviations from the means is the covariance. -/
+theorem expect_dev_mul [Fintype S] (p X Y : S → ℝ) (hp1 : ∑ s, p s = 1) :
+    ∑ s, p s * ((X s - expect p X) * (Y s - expect p Y)) = cov p X Y := by
+  have h : ∀ s ∈ (Finset.univ : Finset S),
+      p s * ((X s - expect p X) * (Y s - expect p Y))
+        = p s * (X s * Y s) - expect p Y * (p s * X s)
+          - expect p X * (p s * Y s) + expect p X * expect p Y * p s := by
+    intro s _
+    ring
+  rw [Finset.sum_congr rfl h, Finset.sum_add_distrib, Finset.sum_sub_distrib,
+    Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum, ← Finset.mul_sum, hp1]
+  unfold cov expect
+  ring
+
+/-- The Cauchy and Schwarz inequality for covariances. -/
+theorem cov_sq_le [Fintype S] (p X Y : S → ℝ) (hp0 : ∀ s, 0 ≤ p s)
+    (hp1 : ∑ s, p s = 1) :
+    cov p X Y ^ 2 ≤ variance p X * variance p Y := by
+  have hXY := expect_dev_mul p X Y hp1
+  have hXX := expect_dev_mul p X X hp1
+  have hYY := expect_dev_mul p Y Y hp1
+  have hvX : cov p X X = variance p X := by
+    unfold cov variance
+    simp only [pow_two]
+  have hvY : cov p Y Y = variance p Y := by
+    unfold cov variance
+    simp only [pow_two]
+  rw [← hXY, ← hvX, ← hvY, ← hXX, ← hYY]
+  apply Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul
+  · intro s _
+    exact mul_nonneg (hp0 s) (mul_self_nonneg _)
+  · intro s _
+    exact mul_nonneg (hp0 s) (mul_self_nonneg _)
+  · intro s _
+    apply le_of_eq
+    ring
+
+/-- The Hansen and Jagannathan bound, in a form with no division and no
+square root. `m` is a discount factor and `R` is an excess return, so the
+price of `R` is zero. -/
+theorem hansen_jagannathan [Fintype S] (p m R : S → ℝ) (hp0 : ∀ s, 0 ≤ p s)
+    (hp1 : ∑ s, p s = 1) (hprice : expect p (fun s => m s * R s) = 0) :
+    expect p m ^ 2 * expect p R ^ 2 ≤ variance p m * variance p R := by
+  have h := cov_sq_le p m R hp0 hp1
+  have hc : cov p m R = -(expect p m * expect p R) := by
+    unfold cov
+    rw [hprice]
+    ring
+  have hsq : (-(expect p m * expect p R)) ^ 2 = expect p m ^ 2 * expect p R ^ 2 := by
+    ring
+  rw [hc, hsq] at h
+  exact h
+
+/-- In the numerical example the price of the excess return is zero, and the
+two sides of the bound are equal. Both are 1/16. -/
+example : expect pEx (fun s => sdf qEx pEx s * rEx s) = 0 ∧
+    expect pEx (sdf qEx pEx) ^ 2 * expect pEx rEx ^ 2 = 1 / 16 ∧
+    variance pEx (sdf qEx pEx) * variance pEx rEx = 1 / 16 := by
+  norm_num [expect, variance, sdf, pEx, qEx, rEx, Fintype.sum_bool]
+
+end HJ
+
+/-! ## 10. Taking a result from the literature as a hypothesis -/
+
+section Given
+
+/-- The hypothesis `hode` is the valuation equation for a claim that pays `c`
+per unit of time. It comes from the literature and is not proved here. The
+theorem says what follows from it for a claim whose value does not depend on
+the value of the assets: the claim is worth `c / r`. -/
+theorem riskless_claim_value (σ r c : ℝ) (hr : 0 < r) (F : ℝ → ℝ)
+    (hode : ∀ V, 0 < V →
+      1 / 2 * σ ^ 2 * V ^ 2 * deriv (deriv F) V + r * V * deriv F V - r * F V + c = 0)
+    (hflat : ∀ V, deriv F V = 0) :
+    ∀ V, 0 < V → F V = c / r := by
+  intro V hV
+  have h1 : deriv F = fun _ => 0 := funext hflat
+  have h2 : deriv (deriv F) V = 0 := by
+    rw [h1]
+    simp
+  have h := hode V hV
+  rw [h2, hflat V] at h
+  field_simp
+  linarith
+
+end Given
+
 end TeachAI
 
 #print axioms TeachAI.put_call_parity
@@ -392,3 +582,8 @@ end TeachAI
 #print axioms TeachAI.gordon_hasSum
 #print axioms TeachAI.gordon_partial
 #print axioms TeachAI.capped_monotone
+#print axioms TeachAI.price_decomposition
+#print axioms TeachAI.hansen_jagannathan
+#print axioms TeachAI.price_eq_expect_sdf
+#print axioms TeachAI.price_eq_expect_sdf_of_support
+#print axioms TeachAI.riskless_claim_value

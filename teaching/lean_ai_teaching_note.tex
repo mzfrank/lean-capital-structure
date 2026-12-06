@@ -6,7 +6,7 @@
 %   \R  real numbers      \to  arrow          \l   left arrow    \iff  iff
 %   \le \ge \ne           \forall \exists     \sum sum           \in   member
 %   \and  and             \not  not           \<  \>  angle brackets
-%   \.  proof bullet      \tau \pi            \0 \1 \2  subscripts
+%   \.  proof bullet      \tau \pi \sigma     \0 \1 \2  subscripts
 % Braces inside leancode are written \{ and \}.
 % Code with none of these symbols is set in the environment "plaincode".
 % In running text, \lean{...} sets plain code and \leanm{...} sets code that
@@ -36,6 +36,7 @@
 \makeatletter
 \let\LS@forall\forall \let\LS@exists\exists \let\LS@sum\sum
 \let\LS@tau\tau \let\LS@pi\pi \let\LS@in\in \let\LS@vdash\vdash
+\let\LS@sigma\sigma
 \let\LS@not\not
 \newcommand{\leansyms}{%
   \def\R{\ensuremath{\mathbb{R}}}\def\N{\ensuremath{\mathbb{N}}}%
@@ -50,9 +51,12 @@
   \def\<{\ensuremath{\langle}}\def\>{\ensuremath{\rangle}}%
   \def\.{\ensuremath{\cdot}}%
   \def\tau{\ensuremath{\LS@tau}}\def\pi{\ensuremath{\LS@pi}}%
+  \def\sigma{\ensuremath{\LS@sigma}}%
   \def\0{\ensuremath{_0}}\def\1{\ensuremath{_1}}\def\2{\ensuremath{_2}}%
   \def\vdash{\ensuremath{\LS@vdash}}\def\inv{\ensuremath{^{-1}}}}
 \renewcommand{\verbatim@font}{\ttfamily\small}
+% A compact table of contents, so that it fits on the first page.
+\renewcommand*{\l@section}{\@dottedtocline{1}{0em}{1.6em}}
 \makeatother
 \DefineVerbatimEnvironment{leancode}{Verbatim}
   {commandchars=\\\{\},fontsize=\small,formatcom=\leansyms,samepage=true}
@@ -77,11 +81,11 @@
 \maketitle
 
 \begin{abstract}
-\noindent AI models now write mathematics fluently, and they make mistakes with the same fluency. Lean is a programming language in which a proof is checked step by step by a computer. Used together, the AI writes the Lean and Lean checks it. What is left to the researcher is the part that requires economic judgment: deciding whether the statement that was proved is the one that was meant. This note explains how to work this way, when it is worth the effort, and why it matters for finance. The examples come from capital structure theory, option pricing, capital budgeting, valuation and the econometrics of instrumental variables. An appendix is a self study course in understanding Lean statements, with exercises and solutions.
+\noindent AI models now write mathematics fluently, and they make mistakes with the same fluency. Lean is a programming language in which a proof is checked step by step by a computer. Used together, the AI writes the Lean and Lean checks it. What is left to the researcher is the part that requires economic judgment: deciding whether the statement that was proved is the one that was meant. This note explains how to work this way, when it is worth the effort, and why it matters for finance. The examples come from capital structure theory, option pricing, capital budgeting, valuation, the stochastic discount factor and the econometrics of instrumental variables. An appendix is a self study course in understanding Lean statements, with exercises and solutions.
 \end{abstract}
 
 \setcounter{tocdepth}{1}
-\tableofcontents
+{\setlength{\parskip}{0pt}\tableofcontents}
 
 \newpage
 %======================================================================
@@ -170,8 +174,8 @@ present value is positive. -/
 theorem npv_pos (I C r : \R) (hr : -1 < r) (h : I * (1 + r) < C) : 0 < npv I C r := by
   unfold npv
   have h1 : 0 < 1 + r := by linarith
-  have h2 : I < C / (1 + r) := (lt_div_iff\0 h1).mpr h
-  linarith
+  have h2 : C / (1 + r) * (1 + r) = C := by field_simp
+  nlinarith
 
 #print axioms npv_pos
 \end{leancode}
@@ -189,7 +193,7 @@ After the next colon comes the conclusion. Lean writes function application with
 
 Here is the rule for finding where the assumptions end and the claim begins. Look for the first colon that is not inside a bracket. Everything before it is given. What stands between it and \lean{:=} is claimed.
 
-The four indented lines are the proof. Each is a command, called a tactic. The first replaces \lean{npv} by its formula. The second proves that $1 + r > 0$ from \lean{hr}. The third divides the hypothesis \lean{h} by $1 + r$. The fourth combines the pieces by linear arithmetic. You do not need to be able to write such lines. Lean has checked them. Appendix~\ref{app:proofs} lists the tactics that appear in the files.
+The four indented lines are the proof. Each is a command, called a tactic. The first replaces \lean{npv} by its formula. The second proves that $1 + r > 0$ from \lean{hr}. The third records that $C/(1+r)$ times $1 + r$ is $C$. The fourth combines the pieces by arithmetic. You do not need to be able to write such lines. Lean has checked them. Appendix~\ref{app:proofs} lists the tactics that appear in the files.
 
 The last line asks Lean which axioms the theorem depends on. Section~\ref{sec:verified} explains the reply.
 
@@ -283,6 +287,8 @@ Delete whatever is in the editor. Open one of the files that accompany this note
 
 When checking is finished, look at the Infoview. Errors appear in red and are underlined in red in the editor. Warnings appear in yellow. A file with no red messages has compiled. Some of the files produce yellow warnings on purpose, and the text explains each one.
 
+The browser editor does not use the same version of Mathlib as the project described below. The files for the first sitting were written with that in mind. Their proofs use tactics and a few of the oldest names in the library, which are the least likely to change.
+
 Click anywhere inside a proof. The Infoview then shows the goal at that point: the facts available and the claim still to be proved. You do not need this to audit a statement, but it is worth seeing once.
 
 \subsection{On your own computer}
@@ -349,7 +355,7 @@ The following procedure puts your judgment before the expensive step and again a
 
 \item \textbf{Audit the result.} Follow Section~\ref{sec:audit}\@. Confirm that the final definitions and statement are the ones you approved. Run \leanm{\#print axioms}. Look at every warning.
 
-\item \textbf{Ask a fresh session to audit it.} A new session that did not write the file has no stake in it. Ask it to compare the file with your paper statement and to look for the three failures of Section~\ref{sec:lean}\@.
+\item \textbf{Ask a fresh session to audit it.} A new session that did not write the file has no stake in it. Ask it to compare the file with your paper statement and to look for the three failures of Section~\ref{sec:lean}\@. Treat this as a second check on the formalization and not on the economics. Two sessions of the same model can share a blind spot, such as accepting full loss offset without comment.
 \end{enumerate}
 
 Steps 2 and 3 are quick, and they are where your time is best spent. Step 4 is where the AI's time is spent, and you need not watch it.
@@ -400,6 +406,33 @@ to formalize it. Do not try to improve the proof. Instead:
 \end{plaincode}
 
 A fourth kind of request is useful at every stage. Ask the AI to explain a Lean statement in plain English, one hypothesis at a time. If the explanation surprises you, the statement is not what you thought it was.
+
+\subsection{If the AI edits the files itself}\label{sec:agents}
+
+The requests above ask the AI not to change the statement. A chat model can only reply, so you see whatever it changed. An agent edits the files directly. For an agent, ``do not change the statement'' is a request and not a guarantee. An agent that cannot find a proof may alter a definition or add a hypothesis so that the build succeeds.
+
+Two habits protect you. Both are cheap.
+
+Keep the definitions in a file of their own, separate from the proofs. Tell the agent that it may not edit that file.
+
+Put the project under version control. At the moment you approve the definitions and the statement, commit your files and mark the commit.
+
+\begin{plaincode}
+git add -A
+git commit -m "Approved definitions and statement"
+git tag approved
+\end{plaincode}
+
+When the agent reports success, run two commands.
+
+\begin{plaincode}
+git diff approved
+git status --short --untracked-files=all
+\end{plaincode}
+
+The first shows every change to the project's files since the approved commit, whether or not the agent has committed its own work. The second lists new files that have not been committed.
+
+Look first at the definitions, and at the lines of each theorem before \lean{:= by}. Any change there needs your approval before you accept the result. Once those are unchanged, the build succeeds, and \leanm{\#print axioms} shows what you expect, you can usually leave the tactics of the proofs alone.
 
 \subsection{The procedure applied to one example}\label{sec:applied}
 
@@ -733,6 +766,56 @@ theorem gordon_hasSum (D r g : \R) (hg : -1 < g) (hgr : g < r) :
     HasSum (fun t : \N => D * (1 + g) ^ t / (1 + r) ^ (t + 1)) (D / (r - g)) := by
 \end{leancode}
 
+\subsection{The stochastic discount factor}\label{sec:sdf}
+
+Asset pricing usually writes prices with expectations and not with state prices. The price of a payoff $X$ is $E[mX]$, where $m$ is the stochastic discount factor \citep{cochrane2005asset}. With finitely many states the two forms are linked by a definition. If state $s$ has probability $p(s)$ and state price $q(s)$, set $m(s) = q(s)/p(s)$.
+
+The proof is one step of algebra in each state: $p(s)$ times $q(s)/p(s)$ times $X(s)$ equals $q(s)X(s)$. That step requires that $p(s)$ is not zero.
+
+\begin{leancode}
+\statementonly
+theorem price_eq_expect_sdf [Fintype S] (q p X : S \to \R) (hp : \forall s, p s \ne 0) :
+    price q X = expect p (fun s => sdf q p s * X s) := by
+\end{leancode}
+
+Here \lean{expect p X} is $\sum_s p(s) X(s)$, and \lean{sdf q p} is the function $m$.
+
+Look at the one hypothesis. Every state has a probability that is not zero. Apply the deletion test and the proof fails. A counterexample shows that the claim fails too. Take two states. The first has probability one and the second has probability zero. Each has a state price of one half. A claim that pays one in the second state has a price of one half. But Lean sets division by zero to zero, so $m$ is zero in that state, and $E[mX] = 0$. This is the first row of Table~\ref{tab:junk} again, and the file contains the example.
+
+The hypothesis is sufficient, and it is stronger than necessary. For genuine probabilities it says that every listed state can occur. A weaker condition is enough. A state may have probability zero, provided that its state price is zero as well.
+
+\begin{leancode}
+\statementonly
+theorem price_eq_expect_sdf_of_support [Fintype S] (q p X : S \to \R)
+    (h : \forall s, p s = 0 \to q s = 0) :
+    price q X = expect p (fun s => sdf q p s * X s) := by
+\end{leancode}
+
+The weaker condition is also necessary. If a state has probability zero and a state price that is not zero, the claim that pays one in that state alone is a counterexample, exactly as above. Note that the condition restricts a state price only where the probability is zero. A state with positive probability may have a state price of zero.
+
+Notice also what is absent. Nothing says that $m$ is positive. Nothing says that the probabilities are positive or that they sum to one. The representation is an identity between two ways of writing one linear pricing rule. A positive discount factor is what the absence of arbitrage adds, as with Proposition I in Section~\ref{sec:paper}\@.
+
+A second theorem gives the decomposition that every asset pricing student knows,
+\[
+P(X) = \frac{E[X]}{1+r} + \operatorname{cov}(m, X).
+\]
+The logic is short. By the definition of covariance, $E[mX] = E[m]\,E[X] + \operatorname{cov}(m, X)$. And $E[m]$ is the price of a riskless bond, which the hypothesis \lean{hr} sets equal to $1/(1+r)$.
+
+\begin{leancode}
+\statementonly
+theorem price_decomposition [Fintype S] (q p X : S \to \R) (r : \R)
+    (hp : \forall s, p s \ne 0) (hr : \sum s, q s = 1 / (1 + r)) :
+    price q X = expect p X / (1 + r) + cov p (sdf q p) X := by
+\end{leancode}
+
+The covariance term is what discounting the expected payoff at the riskless rate leaves out. It is the reason that Section~\ref{sec:riskshift} used state prices and not probabilities.
+
+A numerical example makes this concrete. Two states each have probability one half. Their state prices are 0.6 and 0.4, so the riskless rate is zero. A payoff of 0 in the first state and 2 in the second has an expected value of 1 and a price of 0.8. The discount factor is 1.2 in the first state and 0.8 in the second, and its covariance with the payoff is $-0.2$. So the price is $1 - 0.2$. The file checks these numbers, and Exercise 6 returns to the example.
+
+One more question before you leave this theorem. Does it assume that the probabilities sum to one? Look at the statement and decide. Then ask whether it should.
+
+It does not. The file defines \lean{cov} as the mean of the product minus the product of the means. That is the mean of the product of deviations only when the probabilities sum to one. The theorem is true anyway, as an identity about this definition. Whether \lean{cov} deserves to be called a covariance depends on an assumption that the theorem does not make.
+
 \subsection{Instrumental variables}\label{sec:late}
 
 Formalization is not only for theory. Many empirical arguments rest on an identification result: under stated assumptions, a quantity that can be estimated equals an economic object. Such results are often pure algebra once the assumptions are written down, and algebra is where Lean is strongest.
@@ -798,6 +881,8 @@ Situation & Worth it? & Reason \\
 Propositions in your own theory paper, before submission & Yes & Errors are costly, and a list of the assumptions each result uses improves the paper \\ \addlinespace[0.3em]
 A verbal prediction that empirical work will test & Yes & Shows whether the prediction is a theorem of the model, and under which conditions \\ \addlinespace[0.3em]
 A proof that an author and a referee dispute & Yes & Settles the logic, so the discussion can turn to the economics \\ \addlinespace[0.3em]
+A proposition that you doubt in a paper you are refereeing & Often & An attempt to formalize it shows which step to ask the authors about. Check the journal's policy before you give any part of a submission to an AI \\ \addlinespace[0.3em]
+Lean files as an online appendix to your own theory paper & Often & A referee can check the statements and need not check the proofs. List the definitions, and say what is taken as given \\ \addlinespace[0.3em]
 An identification result, or a property of an estimator such as a variance formula & Often & These are deductions from stated assumptions. Formalization shows which steps of the argument have been proved and which are taken as given, as in Section~\ref{sec:late} \\ \addlinespace[0.3em]
 Learning a model in a paper you are studying & Often & Writing the statements shows you what the model contains \\ \addlinespace[0.3em]
 An exact numerical claim, or a stated bound on an error & Often & Lean checks arithmetic exactly, as the numerical examples in Section~\ref{sec:other} show \\ \addlinespace[0.3em]
@@ -822,6 +907,21 @@ As of late 2026, Mathlib covers the mathematics of most static corporate finance
 
 Continuous time finance is less complete. Mathlib now defines Brownian motion and proves some of its basic properties. It does not contain It\^o's formula. A recent development built on Mathlib constructs the It\^o integral on a bounded time interval and proves It\^o's formula for smooth functions with bounded derivatives \citep{coelho2026ito}. For Leland's model, I verified everything specific to the model and stated exactly which two general theorems of stochastic calculus were taken as given.
 
+When a result depends on a general theorem that is not in the library, do not introduce that theorem with the command \lean{axiom}. There are two cleaner ways. One is to make the missing theorem an explicit hypothesis of your own theorem. The dependency then sits in the statement, where every reader sees it, and \leanm{\#print axioms} still shows only the standard three. The other is to start from the object that the missing theorem would deliver, and to say so. My files for Leland's model take the second route. Their results are theorems about Leland's value functions. They do not establish that those functions are the prices of the claims.
+
+Here is a small example of the first way. The valuation equation for a claim that pays $c$ per unit of time is taken from the literature. In Lean it becomes the hypothesis \lean{hode}. The theorem says what follows from it for a claim whose value does not depend on the value of the assets. Such a claim is worth $c/r$.
+
+\begin{leancode}
+\statementonly
+theorem riskless_claim_value (\sigma r c : \R) (hr : 0 < r) (F : \R \to \R)
+    (hode : \forall V, 0 < V \to
+      1 / 2 * \sigma ^ 2 * V ^ 2 * deriv (deriv F) V + r * V * deriv F V - r * F V + c = 0)
+    (hflat : \forall V, deriv F V = 0) :
+    \forall V, 0 < V \to F V = c / r := by
+\end{leancode}
+
+Here \lean{deriv F} is the derivative of $F$. The theorem does not prove the valuation equation. Anyone who uses the theorem must supply it. And \leanm{\#print axioms} shows only the standard three, because nothing was assumed outside the statement.
+
 Several libraries of economics and of mathematical finance have appeared, some of them written largely by AI models. Treat these as raw material to audit and not as settled references. Everything in Section~\ref{sec:audit} applies to them.
 
 %======================================================================
@@ -839,7 +939,13 @@ Each exercise asks you to work with an AI and Lean. Use the procedure of Section
 
 \item \textbf{The tax comparative static when cost depends on the tax rate.} Change the static tradeoff model so that the distress cost $c(\tau, D)$ depends on the tax rate. Ask the AI to prove that optimal debt rises with $\tau$. It should fail. Find a condition under which the result holds, and a numerical counterexample when the condition fails.
 
-\item \textbf{Your own paper.} Take one proposition from a theory paper that you are studying in another course. Formalize it with an AI. Write one page on what the formal statement shows that the paper does not say.
+\item \textbf{Your own paper.} Take one proposition from a theory paper that you are studying in another course. Choose a static proposition, a comparative static, or a result for a single period. Leave dynamic models in continuous time for later. Formalize it with an AI. Write one page on what the formal statement shows that the paper does not say.
+
+\item \textbf{The Hansen and Jagannathan bound.} Let $m$ be a stochastic discount factor and let $R$ be an excess return, so that $E[mR] = 0$. \citet{hansen1991implications} show that
+\[
+\frac{\sigma(m)}{E[m]} \ge \frac{|E[R]|}{\sigma(R)} .
+\]
+Ask an AI to formalize this bound with finitely many states and to prove it. Audit the statement. Does it contain a division or a square root? What does it then say when $\sigma(R) = 0$? Which hypothesis about $E[m]$ did the AI need? Now find a way to state the bound with neither a division nor a square root, and have the AI prove that. Which assumptions about the probabilities does the proof use? Compare them with the assumptions in Section~\ref{sec:sdf}\@.
 \end{enumerate}
 
 %======================================================================
@@ -864,6 +970,9 @@ Ai, Hengjie, Murray Z. Frank, and Ali Sanati (2021). The trade-off theory of cor
 \bibitem[Brealey et~al.(2023)]{brealey2023principles}
 Brealey, Richard A., Stewart C. Myers, Franklin Allen, and Alex Edmans (2023). \emph{Principles of Corporate Finance}, 14th edition. New York: McGraw Hill.
 
+\bibitem[Cochrane(2005)]{cochrane2005asset}
+Cochrane, John H. (2005). \emph{Asset Pricing}, revised edition. Princeton: Princeton University Press.
+
 \bibitem[Coelho(2026)]{coelho2026ito}
 Coelho, Raphael (2026). A machine-checked It\^o calculus for Brownian motion. arXiv preprint arXiv:2606.15089.
 
@@ -878,6 +987,9 @@ Frank, Murray Z., and Vidhan K. Goyal (2015). The profits-leverage puzzle revisi
 
 \bibitem[Gordon(1959)]{gordon1959dividends}
 Gordon, Myron J. (1959). Dividends, earnings, and stock prices. \emph{Review of Economics and Statistics} 41(2), 99 to 105.
+
+\bibitem[Hansen and Jagannathan(1991)]{hansen1991implications}
+Hansen, Lars Peter, and Ravi Jagannathan (1991). Implications of security market data for models of dynamic economies. \emph{Journal of Political Economy} 99(2), 225 to 262.
 
 \bibitem[Hubert et~al.(2025)]{hubert2025olympiad}
 Hubert, Thomas, Rishi Mehta, Laurent Sartran, and others (2025). Olympiad-level formal mathematical reasoning with reinforcement learning. \emph{Nature}.
@@ -1695,6 +1807,29 @@ The economic question matters as much. In one period the price of a payoff $X$ i
 to rise with $\tau$ whenever $D < D'$. It does so when a higher tax rate raises the incremental distress cost by less than it raises the incremental tax benefit. For a counterexample, let debt be chosen between 0 and 1, and let $c(\tau, D) = 2\tau^2 D$. Value net of $V_U$ is $(\tau - 2\tau^2)D$. The coefficient on debt is $1/8$ at $\tau = 1/4$ and $-3/8$ at $\tau = 3/4$. So optimal debt is 1 at the lower tax rate and 0 at the higher one. The file \texttt{TeachAI.lean} checks this.
 
 \textbf{Exercise 5.} Answers vary.
+
+\textbf{Exercise 6.} A typical file states the bound as displayed, with a square root for each standard deviation and two divisions. Each of these has a conventional value in Lean. When $\sigma(R) = 0$, Lean sets the right side to zero, and the inequality holds for a reason that has nothing to do with the economics. The displayed form also needs $E[m] > 0$. An AI that proves it has to add that hypothesis, and you should check that it said so.
+
+The form with no division and no square root is obtained by multiplying out and squaring:
+\[
+E[m]^2 \, E[R]^2 \le \operatorname{var}(m) \operatorname{var}(R).
+\]
+The logic of the proof is as follows. Because the price of $R$ is zero, $\operatorname{cov}(m, R) = -E[m]\,E[R]$. The inequality of Cauchy and Schwarz bounds the square of a covariance by the product of the two variances. Substituting the first fact into the second gives the result.
+
+\begin{leancode}
+\statementonly
+theorem hansen_jagannathan [Fintype S] (p m R : S \to \R) (hp0 : \forall s, 0 \le p s)
+    (hp1 : \sum s, p s = 1) (hprice : expect p (fun s => m s * R s) = 0) :
+    expect p m ^ 2 * expect p R ^ 2 \le variance p m * variance p R := by
+\end{leancode}
+
+This statement needs no hypothesis about $E[m]$ or about $\sigma(R)$. To recover the familiar ratio, divide by $E[m]^2 \operatorname{var}(R)$ and take square roots. That step requires $E[m] > 0$ and $\sigma(R) > 0$, and both should then appear as hypotheses.
+
+The squared form also says something at the boundary, where the ratio says nothing. Suppose $\sigma(R) = 0$. The right side is then zero, so $E[m]\,E[R] = 0$. If $E[m] > 0$, the mean excess return is zero. An excess return with no risk must be zero. The ratio form hides this, because Lean gives $0/0$ the value zero. The remedy is the same as for the Gordon formula in Section~\ref{sec:gordon}: state the result in a form that a convention cannot satisfy.
+
+Take the numerical example of Section~\ref{sec:sdf}\@. The excess return on that payoff is $-1$ in the first state and 1.5 in the second. Its mean is 0.25 and its standard deviation is 1.25. The discount factor has mean 1 and standard deviation 0.2. So both sides of the ratio bound equal 0.2, and both sides of the squared form equal $1/16$. In this example the bound holds with equality. The file checks it.
+
+Now compare the assumptions about the probabilities. The proof here uses that they are not negative and that they sum to one. The representation in Section~\ref{sec:sdf} used neither. It used only that no probability is zero, which this proof does not use. The two results rest on different properties of a probability. Whether this result needs both of its assumptions is a separate question, as Section~\ref{sec:stress} explained.
 
 \textbf{The optional exercise of Appendix~\ref{app:profit}.} Let debt be chosen between 0 and 3. Let $r = 1$ and $\tau = 1$, with no distress cost. Firm value net of $V_U$ is then $\min\{D, \pi\}$. At $\pi = 1$ every debt level from 1 to 3 is optimal. At $\pi = 2$ every debt level from 2 to 3 is optimal. So debt of 3 is optimal at the low profit level, and debt of 2 is optimal at the high one. The strong form of the claim is false. The file \texttt{TeachAI.lean} checks this.
 

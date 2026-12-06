@@ -31,15 +31,20 @@ period, and `r` is a discount rate. -/
 theorem statement_three (I CF r : ℝ) (hr : 0 < r) :
     0 < CF / (1 + r) - I ↔ I * (1 + r) < CF := by
   have h : (0 : ℝ) < 1 + r := by linarith
-  rw [sub_pos, lt_div_iff₀ h]
+  have e : CF / (1 + r) * (1 + r) = CF := by field_simp
+  constructor
+  · intro h1
+    nlinarith [mul_pos h1 h]
+  · intro h1
+    nlinarith
 
 /-- Statement 4. Note the order of "for all" and "there exists". -/
 theorem statement_four :
     ∀ r : ℝ, 0 < r → ∃ d : ℝ, 0 < d ∧ d < 1 ∧ d * (1 + r) = 1 := by
   intro r hr
   have h : (0 : ℝ) < 1 + r := by linarith
-  refine ⟨(1 + r)⁻¹, inv_pos.mpr h, ?_, inv_mul_cancel₀ (ne_of_gt h)⟩
-  exact inv_lt_one_of_one_lt₀ (by linarith)
+  refine ⟨1 / (1 + r), div_pos one_pos h, ?_, by field_simp⟩
+  exact (div_lt_one h).mpr (by linarith)
 
 /-- Statement 5. Lean accepts this. Should you be impressed?
 What does it tell you about how to audit hypotheses? -/

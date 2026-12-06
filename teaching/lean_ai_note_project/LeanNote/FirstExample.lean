@@ -15,8 +15,8 @@ present value is positive. -/
 theorem npv_pos (I C r : ℝ) (hr : -1 < r) (h : I * (1 + r) < C) : 0 < npv I C r := by
   unfold npv
   have h1 : 0 < 1 + r := by linarith
-  have h2 : I < C / (1 + r) := (lt_div_iff₀ h1).mpr h
-  linarith
+  have h2 : C / (1 + r) * (1 + r) = C := by field_simp
+  nlinarith
 
 #print axioms npv_pos
 
